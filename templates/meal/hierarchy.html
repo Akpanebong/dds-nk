@@ -1037,6 +1037,7 @@
                         type="button"
                         class="framework-item so-item"
                         data-id="{{ so.pk }}"
+                        data-code="{{ so.code }}"
                         data-search="{{ so.code }} {{ so.title|lower }}"
                         aria-label="Select {{ so.code }} {{ so.title }}">
 
@@ -1405,7 +1406,9 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('captureModal');
 
     const captureModal =
-        new bootstrap.Modal(captureModalElement);
+        window.bootstrap && captureModalElement
+            ? new bootstrap.Modal(captureModalElement)
+            : null;
 
     const captureBody =
         document.getElementById('captureBody');
@@ -1655,6 +1658,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         type="button"
                         class="framework-item output-item"
                         data-id="${escapeHtml(item.id)}"
+                        data-code="${escapeHtml(item.code)}"
                         data-search="${escapeHtml(
                             `${item.code || ''} ${item.title || ''}`.toLowerCase()
                         )}">
@@ -1837,8 +1841,15 @@ document.addEventListener('DOMContentLoaded', function () {
         const button =
             event.currentTarget;
 
-        const objectiveId =
-            button.dataset.id;
+        const objectiveCode =
+            button.dataset.code ||
+            button
+                .querySelector('.framework-item-code')
+                ?.textContent
+                .trim()
+                .split(/\s+/)
+                .pop() ||
+            '';
 
 
         document
@@ -1892,7 +1903,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 await fetchJson(
                     buildUrl(
                         outputUrlTemplate,
-                        objectiveId
+                        objectiveCode
                     )
                 );
 
@@ -1945,8 +1956,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const button =
             event.currentTarget;
 
-        const outputId =
-            button.dataset.id;
+        const selectedOutputCode =
+            button.dataset.code;
 
 
         document
@@ -2003,7 +2014,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 await fetchJson(
                     buildUrl(
                         activityUrlTemplate,
-                        outputId
+                        selectedOutputCode
                     )
                 );
 
@@ -2106,7 +2117,7 @@ document.addEventListener('DOMContentLoaded', function () {
         `;
 
 
-        captureModal.show();
+        captureModal?.show();
 
 
         try {
@@ -2445,7 +2456,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         )
                     ) {
 
-                        captureModal.hide();
+                        captureModal?.hide();
 
                         window.location.reload();
 
@@ -2464,7 +2475,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         response.ok
                     ) {
 
-                        captureModal.hide();
+                        captureModal?.hide();
 
                         window.location.reload();
 
@@ -2700,9 +2711,10 @@ document.addEventListener('DOMContentLoaded', function () {
        MODAL CLEANUP
        ===================================================== */
 
-    captureModalElement.addEventListener(
-        'hidden.bs.modal',
-        function () {
+    if (captureModalElement) {
+        captureModalElement.addEventListener(
+            'hidden.bs.modal',
+            function () {
 
             captureBody.innerHTML = `
                 <div class="framework-loading">
@@ -2727,8 +2739,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
             `;
 
-        }
-    );
+            }
+        );
+    }
 
 });
 </script>

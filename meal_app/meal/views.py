@@ -15,7 +15,7 @@ from django.shortcuts import render
 from decimal import Decimal
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, Sum, Avg, Q, F, Value, DecimalField, ExpressionWrapper
+from django.db.models import Count, Sum, Avg, Q, F, Value, DecimalField, ExpressionWrapper, Prefetch
 
 
 def _quarterplan_form_context():
@@ -1314,7 +1314,10 @@ def review_record(request, pk):
 
 @access_required('meal')
 def hierarchy_list(request):
-    return render(request, 'meal/hierarchy.html', {'outcomes': StrategicObjective.objects.all()})
+    outcomes = StrategicObjective.objects.prefetch_related(
+        'outputs',
+    ).all()
+    return render(request, 'meal/hierarchy.html', {'outcomes': outcomes})
 
 
 @access_required('meal')
@@ -1324,7 +1327,11 @@ def objective_list(request):
 
 @access_required('meal')
 def output_list(request):
-    return render(request, 'meal/output_list.html', {'outputs': Output.objects.select_related('objective').prefetch_related('indicators')})
+    return render(request, 'meal/output_list.html', {
+        'outputs': Output.objects.select_related('objective').prefetch_related(
+            Prefetch('indicators', queryset=Indicator.objects.filter(active=True), to_attr='active_indicators'),
+        ),
+    })
 
 
 @access_required('meal')
@@ -1384,13 +1391,23 @@ def quarterplan_delete(request, pk):
 
 @access_required('meal')
 def ajax_outputs(request, code):
-    outputs = Output.objects.filter(objective__code=code).prefetch_related('indicators')
-    return JsonResponse({'outputs': [{'id': item.pk, 'code': item.code, 'title': item.title, 'activity_count': item.indicators.count()} for item in outputs]})
+    outputs = Output.objects.filter(objective__code=code).prefetch_related(
+        Prefetch('indicators', queryset=Indicator.objects.filter(active=True), to_attr='active_indicators'),
+    )
+    return JsonResponse({'outputs': [
+        {
+            'id': item.pk,
+            'code': item.code,
+            'title': item.title,
+            'activity_count': len(item.active_indicators),
+        }
+        for item in outputs
+    ]})
 
 
 @access_required('meal')
 def ajax_indicators(request, code):
-    indicators = Indicator.objects.filter(output__code=code, active=True)
+    indicators = Indicator.objects.filter(output__code=code, active=True).order_by('code')
     return JsonResponse({'activities': [{'id': item.pk, 'code': item.code, 'title': item.title, 'activity_type': item.get_activity_type_display(), 'indicator': item.indicator_text, 'target': item.target} for item in indicators]})
 
 

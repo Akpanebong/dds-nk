@@ -26,9 +26,12 @@ urlpatterns = [
     path('quarter-plans/<int:pk>/edit/', views.quarterplan_update, name='quarterplan_update'),
     path('quarter-plans/<int:pk>/delete/', views.quarterplan_delete, name='quarterplan_delete'),
     path('framework/<str:kind>/new/', views.framework_create, name='framework_create'),
-    path('framework/<str:kind>/<slug:code>/', views.framework_detail, name='framework_detail'),
-    path('framework/<str:kind>/<slug:code>/edit/', views.framework_update, name='framework_update'),
-    path('framework/<str:kind>/<slug:code>/delete/', views.framework_delete, name='framework_delete'),
-    path('ajax/objectives/<slug:code>/outputs/', views.ajax_outputs, name='ajax_outputs'),
-    path('ajax/outputs/<slug:code>/activities/', views.ajax_indicators, name='ajax_indicators'),
+    # Framework codes are human-readable identifiers and may contain periods
+    # (for example, ``1.1``).  ``slug`` does not match periods, while ``str``
+    # safely matches any code that does not contain a path separator.
+    path('framework/<str:kind>/<str:code>/', views.framework_detail, name='framework_detail'),
+    path('framework/<str:kind>/<str:code>/edit/', views.framework_update, name='framework_update'),
+    path('framework/<str:kind>/<str:code>/delete/', views.framework_delete, name='framework_delete'),
+    path('ajax/objectives/<str:code>/outputs/', views.ajax_outputs, name='ajax_outputs'),
+    path('ajax/outputs/<str:code>/activities/', views.ajax_indicators, name='ajax_indicators'),
 ]
