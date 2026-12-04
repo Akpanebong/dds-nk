@@ -486,7 +486,8 @@
 
                                     <td>
                                         <div class="item-description">
-                                            {{ item.description|default:"—" }}
+                                            {{ item.description|default:item.procurement_item.product.description|default:item.procurement_item.product.name|default:"—" }}
+                                            {% if item.procurement_item.product.description %}<small class="d-block text-muted fw-normal">Product specification: {{ item.procurement_item.product.description }}</small>{% endif %}
                                         </div>
                                     </td>
 

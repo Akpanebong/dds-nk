@@ -40,6 +40,7 @@ urlpatterns = [
     ), name='password_reset_complete'),
     path('portal/', core_views.portal, name='portal'),
     path('meal/', include('meal_app.meal.urls')),
+    path('meal/', include('meal_app.participant.urls')),
     path('procurement/', include('procure_app.procurement.urls')),
     path('hr/', include('hr_app.HRapp.urls')),
     path('hr/', include('hr_app.appraisals.urls')),

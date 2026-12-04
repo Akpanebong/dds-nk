@@ -1,14 +1,1215 @@
+
 {% extends 'vsla/base.html' %}
 {% load humanize %}
+
+{% block title %}{{ loan.loan_no }} | Loan Details{% endblock %}
+
 {% block vsla_content %}
-<div class="page-intro d-flex justify-content-between align-items-start flex-wrap gap-3"><div><span class="badge text-bg-light mb-2">{{ loan.loan_no }}</span><h2 class="h3 fw-bold mb-1">Loan application</h2><p>{{ loan.member.full_name }} · {{ loan.group.name }} · {{ loan.application_date|date:"d M Y" }}</p></div><span class="status-pill status-{{ loan.status }}">{{ loan.get_status_display }}</span></div>
-<div class="row g-3 mb-3"><div class="col-md-3"><div class="metric-card"><div class="metric-label">Requested / principal</div><div class="metric-value">UGX {{ loan.principal|floatformat:0|intcomma }}</div></div></div><div class="col-md-3"><div class="metric-card"><div class="metric-label">Interest ({{ loan.interest_rate }}%)</div><div class="metric-value">UGX {{ loan.interest_amount|floatformat:0|intcomma }}</div></div></div><div class="col-md-3"><div class="metric-card"><div class="metric-label">Total due</div><div class="metric-value">UGX {{ loan.total_due|floatformat:0|intcomma }}</div></div></div><div class="col-md-3"><div class="metric-card"><div class="metric-label">Outstanding</div><div class="metric-value">UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</div></div></div></div>
-<div class="row g-3"><div class="col-xl-5"><div class="panel"><div class="section-title mb-3">Application details</div><p><strong>Purpose</strong><br>{{ loan.purpose|linebreaksbr }}</p><p><strong>Repayment term</strong><br>{{ loan.duration_weeks }} weeks{% if loan.due_date %} · Due {{ loan.due_date|date:"d M Y" }}{% endif %}</p>{% if loan.decision_comment %}<p><strong>Review comment</strong><br>{{ loan.decision_comment|linebreaksbr }}</p>{% endif %}
-{% if loan.status == 'draft' %}<form method="post" action="{% url 'vsla:loan_submit' loan.pk %}">{% csrf_token %}<button class="btn btn-vsla w-100">Submit for review</button></form>{% endif %}
-{% if loan.status == 'submitted' and perms.vsla.review_vsla_loan or loan.status == 'submitted' and perms.vsla.approve_vsla_loan or loan.status == 'submitted' and request.user.is_staff %}
-<form method="post" action="{% url 'vsla:loan_decision' loan.pk %}" class="border-top mt-3 pt-3">{% csrf_token %}<label class="form-label">Approved amount (UGX)</label><input class="form-control mb-2" type="number" step="0.01" min="1" max="{{ loan.requested_amount }}" name="approved_amount" value="{{ loan.requested_amount }}"><label class="form-label">Review comment</label><textarea class="form-control mb-3" name="comment" rows="2"></textarea><div class="d-flex gap-2"><button class="btn btn-vsla flex-fill" name="decision" value="approve">Approve</button><button class="btn btn-outline-danger flex-fill" name="decision" value="reject">Reject</button></div></form>{% endif %}
-{% if loan.status == 'approved' and request.user.is_staff or loan.status == 'approved' and request.user.is_superuser %}<form method="post" action="{% url 'vsla:loan_decision' loan.pk %}" class="border-top mt-3 pt-3">{% csrf_token %}<button class="btn btn-vsla w-100" name="decision" value="disburse">Confirm loan disbursement</button></form>{% endif %}
-</div></div>
-<div class="col-xl-7"><div class="panel mb-3"><div class="section-title mb-3">Record repayment</div>{% if loan.status == 'disbursed' %}<form method="post" action="{% url 'vsla:repayment_create' loan.pk %}">{% csrf_token %}<div class="row g-2"><div class="col-md-4"><label>Amount (UGX)</label>{{ repayment_form.amount }}</div><div class="col-md-4"><label>Payment date</label>{{ repayment_form.transaction_date }}</div><div class="col-md-4"><label>Receipt no.</label>{{ repayment_form.receipt_no }}</div><div class="col-12"><label>Notes</label>{{ repayment_form.notes }}</div><div class="col-12 text-end"><button class="btn btn-vsla">Post repayment</button></div></div></form>{% else %}<p class="text-muted mb-0">Repayments can be recorded after the loan is disbursed.</p>{% endif %}</div>
-<div class="panel"><div class="section-title mb-3">Repayment history</div><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Reference</th><th>Receipt</th><th class="text-end">Amount</th></tr></thead><tbody>{% for repayment in repayments %}<tr><td>{{ repayment.transaction_date|date:"d M Y" }}</td><td>{{ repayment.transaction_ref }}</td><td>{{ repayment.receipt_no|default:"—" }}</td><td class="text-end">UGX {{ repayment.amount|floatformat:0|intcomma }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted py-3">No repayments posted.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+
+<style>
+/* =========================================================
+   VSLA LOAN DETAIL
+   Scoped financial dashboard styling
+   ========================================================= */
+
+.vsla-loan-detail {
+    --loan-primary: #e85d04;
+    --loan-dark: #b83220;
+    --loan-text: #24343b;
+    --loan-muted: #697980;
+    --loan-border: #e5ebed;
+    --loan-surface: #ffffff;
+
+    color: var(--loan-text);
+    min-width: 0;
+}
+
+/* Page heading */
+
+.vsla-loan-detail .loan-profile-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding: 1.4rem;
+    margin-bottom: 1.25rem;
+    background: linear-gradient(120deg, #fff5f0, #ffffff 75%);
+    border: 1px solid #f2d6c9;
+    border-radius: 15px;
+}
+
+.vsla-loan-detail .loan-identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.vsla-loan-detail .loan-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    color: var(--loan-primary);
+    background: #ffe9dc;
+    border: 1px solid #f6c9b7;
+    border-radius: 13px;
+    font-size: 1.4rem;
+}
+
+.vsla-loan-detail .loan-number {
+    display: inline-flex;
+    padding: .3rem .6rem;
+    margin-bottom: .45rem;
+    color: var(--loan-dark);
+    background: #fff0e6;
+    border: 1px solid #f6c9b7;
+    border-radius: 6px;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+}
+
+.vsla-loan-detail .loan-title {
+    color: #18343a;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -.035em;
+    margin-bottom: .45rem;
+}
+
+.vsla-loan-detail .loan-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    color: var(--loan-muted);
+    font-size: .75rem;
+}
+
+.vsla-loan-detail .loan-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.vsla-loan-detail .loan-meta i {
+    color: var(--loan-primary);
+}
+
+.vsla-loan-detail .loan-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .5rem .8rem;
+    border-radius: 7px;
+    font-size: .73rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.vsla-loan-detail .loan-status.status-active,
+.vsla-loan-detail .loan-status.status-approved,
+.vsla-loan-detail .loan-status.status-disbursed {
+    color: #27734b;
+    background: #eaf7ef;
+    border: 1px solid #c8e8d2;
+}
+
+.vsla-loan-detail .loan-status.status-pending {
+    color: #946200;
+    background: #fff5d9;
+    border: 1px solid #f0dfa7;
+}
+
+.vsla-loan-detail .loan-status.status-rejected,
+.vsla-loan-detail .loan-status.status-defaulted {
+    color: #b42318;
+    background: #fff0ed;
+    border: 1px solid #f3c9c3;
+}
+
+.vsla-loan-detail .loan-status.status-repaid,
+.vsla-loan-detail .loan-status.status-closed,
+.vsla-loan-detail .loan-status.status-completed {
+    color: #52666e;
+    background: #eef2f4;
+    border: 1px solid #dce4e7;
+}
+
+/* Financial metrics */
+
+.vsla-loan-detail .loan-metrics {
+    margin-bottom: 1.25rem;
+}
+
+.vsla-loan-detail .loan-metric-card {
+    height: 100%;
+    padding: 1.1rem;
+    background: var(--loan-surface);
+    border: 1px solid var(--loan-border);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(24, 50, 58, .025);
+}
+
+.vsla-loan-detail .metric-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    margin-bottom: .9rem;
+}
+
+.vsla-loan-detail .metric-label {
+    color: var(--loan-muted);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+
+.vsla-loan-detail .metric-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 33px;
+    height: 33px;
+    color: var(--loan-primary);
+    background: #fff0e6;
+    border-radius: 9px;
+    font-size: 1rem;
+}
+
+.vsla-loan-detail .metric-value {
+    color: #20373d;
+    font-size: clamp(1rem, 1.6vw, 1.3rem);
+    font-weight: 800;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+
+.vsla-loan-detail .metric-caption {
+    color: var(--loan-muted);
+    font-size: .67rem;
+    margin-top: .35rem;
+}
+
+/* Outstanding balance emphasis */
+
+.vsla-loan-detail .outstanding-card {
+    background: linear-gradient(135deg, #fff7f2, #ffffff);
+    border-color: #f0c9b8;
+}
+
+.vsla-loan-detail .outstanding-card .metric-value {
+    color: var(--loan-dark);
+}
+
+/* Main information panel */
+
+.vsla-loan-detail .loan-information-panel {
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--loan-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(24, 50, 58, .03);
+}
+
+.vsla-loan-detail .information-header {
+    padding: 1.2rem 1.35rem 0;
+}
+
+.vsla-loan-detail .information-title {
+    color: #20373d;
+    font-size: .95rem;
+    font-weight: 800;
+    margin-bottom: .35rem;
+}
+
+.vsla-loan-detail .information-description {
+    color: var(--loan-muted);
+    font-size: .73rem;
+    margin-bottom: 1rem;
+}
+
+/* Tabs */
+
+.vsla-loan-detail .loan-detail-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding: 0 1.35rem 1rem;
+    border-bottom: 1px solid var(--loan-border);
+}
+
+.vsla-loan-detail .loan-detail-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: .65rem .9rem;
+    color: #65777e;
+    background: #fff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: .75rem;
+    font-weight: 750;
+    transition: all .2s ease;
+}
+
+.vsla-loan-detail .loan-detail-tab:hover {
+    color: var(--loan-dark);
+    background: #fff7f2;
+}
+
+.vsla-loan-detail .loan-detail-tab.active {
+    color: var(--loan-dark);
+    background: #fff0e6;
+    border-color: #f4c7b4;
+}
+
+.vsla-loan-detail .loan-detail-tab:focus-visible {
+    outline: 3px solid rgba(232, 93, 4, .2);
+    outline-offset: 2px;
+}
+
+/* Panel content */
+
+.vsla-loan-detail .loan-panel-body {
+    padding: 1.35rem;
+}
+
+.vsla-loan-detail .section-heading {
+    color: #263e43;
+    font-size: .87rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+}
+
+/* Loan information */
+
+.vsla-loan-detail .detail-card {
+    height: 100%;
+    padding: 1.2rem;
+    background: #fff;
+    border: 1px solid var(--loan-border);
+    border-radius: 11px;
+}
+
+.vsla-loan-detail .detail-item {
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid #edf1f2;
+}
+
+.vsla-loan-detail .detail-item:last-child {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: 0;
+}
+
+.vsla-loan-detail .detail-label {
+    display: block;
+    color: var(--loan-muted);
+    font-size: .67rem;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    margin-bottom: .4rem;
+}
+
+.vsla-loan-detail .detail-value {
+    color: #344a50;
+    font-size: .8rem;
+    font-weight: 650;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+/* Direct record notice */
+
+.vsla-loan-detail .loan-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: .8rem;
+    padding: 1.1rem;
+    background: #f7f9fa;
+    border: 1px solid var(--loan-border);
+    border-radius: 10px;
+}
+
+.vsla-loan-detail .notice-icon {
+    color: var(--loan-primary);
+    font-size: 1.2rem;
+}
+
+.vsla-loan-detail .notice-title {
+    color: #344a50;
+    font-size: .78rem;
+    font-weight: 800;
+    margin-bottom: .3rem;
+}
+
+.vsla-loan-detail .notice-description {
+    color: var(--loan-muted);
+    font-size: .72rem;
+    line-height: 1.65;
+    margin-bottom: 0;
+}
+
+/* Repayment form */
+
+.vsla-loan-detail .repayment-form-card {
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    background: #fffaf7;
+    border: 1px solid #f2d6c9;
+    border-radius: 11px;
+}
+
+.vsla-loan-detail .repayment-form-heading {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    margin-bottom: 1.1rem;
+}
+
+.vsla-loan-detail .repayment-form-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: var(--loan-primary);
+    background: #ffe9dc;
+    border-radius: 9px;
+    font-size: 1rem;
+}
+
+.vsla-loan-detail .repayment-form-title {
+    color: #263e43;
+    font-size: .88rem;
+    font-weight: 800;
+    margin-bottom: .2rem;
+}
+
+.vsla-loan-detail .repayment-form-subtitle {
+    color: var(--loan-muted);
+    font-size: .69rem;
+    margin-bottom: 0;
+}
+
+.vsla-loan-detail .repayment-form-card label {
+    display: block;
+    color: #344a50;
+    font-size: .73rem;
+    font-weight: 750;
+    margin-bottom: .45rem;
+}
+
+.vsla-loan-detail .repayment-form-card input,
+.vsla-loan-detail .repayment-form-card select,
+.vsla-loan-detail .repayment-form-card textarea {
+    display: block;
+    width: 100%;
+    min-height: 41px;
+    padding: .6rem .75rem;
+    color: var(--loan-text);
+    background: #fff;
+    border: 1px solid #dce4e7;
+    border-radius: 8px;
+    font-size: .77rem;
+}
+
+.vsla-loan-detail .repayment-form-card textarea {
+    min-height: 85px;
+}
+
+.vsla-loan-detail .repayment-form-card input:focus,
+.vsla-loan-detail .repayment-form-card select:focus,
+.vsla-loan-detail .repayment-form-card textarea:focus {
+    outline: none;
+    border-color: var(--loan-primary);
+    box-shadow: 0 0 0 3px rgba(232, 93, 4, .1);
+}
+
+.vsla-loan-detail .btn-post-repayment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 40px;
+    padding: .65rem 1rem;
+    color: #fff;
+    background: var(--loan-primary);
+    border: 1px solid var(--loan-primary);
+    border-radius: 8px;
+    font-size: .75rem;
+    font-weight: 750;
+    transition: all .2s ease;
+}
+
+.vsla-loan-detail .btn-post-repayment:hover {
+    color: #fff;
+    background: var(--loan-dark);
+    border-color: var(--loan-dark);
+}
+
+/* Repayment history */
+
+.vsla-loan-detail .repayment-table {
+    margin-bottom: 0;
+    vertical-align: middle;
+    font-size: .75rem;
+}
+
+.vsla-loan-detail .repayment-table thead th {
+    padding: .8rem;
+    color: #63767c;
+    background: #f7f9fa;
+    border-bottom: 1px solid var(--loan-border);
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.vsla-loan-detail .repayment-table tbody td {
+    padding: .85rem;
+    color: #40565d;
+    border-bottom: 1px solid #edf1f2;
+}
+
+.vsla-loan-detail .repayment-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.vsla-loan-detail .repayment-amount {
+    color: #27734b !important;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.vsla-loan-detail .repayment-reference {
+    color: var(--loan-muted) !important;
+    font-size: .7rem;
+}
+
+/* Empty state */
+
+.vsla-loan-detail .repayment-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--loan-muted);
+}
+
+.vsla-loan-detail .repayment-empty i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 45px;
+    height: 45px;
+    margin: 0 auto .8rem;
+    color: var(--loan-primary);
+    background: #fff0e6;
+    border-radius: 12px;
+    font-size: 1.2rem;
+}
+
+.vsla-loan-detail .repayment-empty h6 {
+    color: #344a50;
+    font-size: .8rem;
+    font-weight: 800;
+}
+
+/* Responsive */
+
+@media (max-width: 767.98px) {
+
+    .vsla-loan-detail .loan-profile-header {
+        padding: 1rem;
+    }
+
+    .vsla-loan-detail .loan-panel-body {
+        padding: 1rem;
+    }
+
+    .vsla-loan-detail .information-header {
+        padding: 1rem 1rem 0;
+    }
+
+    .vsla-loan-detail .loan-detail-tabs {
+        padding: 0 1rem 1rem;
+    }
+
+    .vsla-loan-detail .loan-detail-tab {
+        flex: 1 1 auto;
+    }
+
+    .vsla-loan-detail .repayment-form-card {
+        padding: 1rem;
+    }
+}
+</style>
+
+
+<div class="container-fluid px-0 vsla-loan-detail">
+
+    <!-- =====================================================
+         LOAN HEADER
+         ===================================================== -->
+
+    <section class="loan-profile-header">
+
+        <div class="loan-identity">
+
+            <div class="loan-icon">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+
+            <div class="min-w-0">
+
+                <div class="loan-number">
+                    <i class="bi bi-hash me-1"></i>
+                    {{ loan.loan_no }}
+                </div>
+
+                <h2 class="loan-title">Loan record</h2>
+
+                <div class="loan-meta">
+
+                    <span>
+                        <i class="bi bi-person"></i>
+                        {{ loan.member.full_name }}
+                    </span>
+
+                    <span>
+                        <i class="bi bi-people"></i>
+                        {{ loan.group.name }}
+                    </span>
+
+                    <span>
+                        <i class="bi bi-calendar3"></i>
+                        {{ loan.application_date|date:"d M Y" }}
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <span class="loan-status status-{{ loan.status }}">
+            <i class="bi bi-circle-fill" style="font-size:.45rem"></i>
+            {{ loan.get_status_display }}
+        </span>
+
+    </section>
+
+
+    <!-- =====================================================
+         LOAN FINANCIAL SUMMARY
+         ===================================================== -->
+
+    <section class="row g-3 loan-metrics">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="loan-metric-card">
+
+                <div class="metric-top">
+                    <span class="metric-label">Principal</span>
+                    <span class="metric-icon">
+                        <i class="bi bi-cash-stack"></i>
+                    </span>
+                </div>
+
+                <div class="metric-value">
+                    UGX {{ loan.principal|floatformat:2|intcomma }}
+                </div>
+
+                <div class="metric-caption">
+                    Original loan amount
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="loan-metric-card">
+
+                <div class="metric-top">
+                    <span class="metric-label">Interest</span>
+                    <span class="metric-icon">
+                        <i class="bi bi-percent"></i>
+                    </span>
+                </div>
+
+                <div class="metric-value">
+                    UGX {{ loan.interest_amount|floatformat:2|intcomma }}
+                </div>
+
+                <div class="metric-caption">
+                    Interest rate: {{ loan.interest_rate }}%
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="loan-metric-card">
+
+                <div class="metric-top">
+                    <span class="metric-label">Total due</span>
+                    <span class="metric-icon">
+                        <i class="bi bi-receipt"></i>
+                    </span>
+                </div>
+
+                <div class="metric-value">
+                    UGX {{ loan.total_due|floatformat:2|intcomma }}
+                </div>
+
+                <div class="metric-caption">
+                    Principal plus interest
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="loan-metric-card outstanding-card">
+
+                <div class="metric-top">
+                    <span class="metric-label">Outstanding balance</span>
+                    <span class="metric-icon">
+                        <i class="bi bi-wallet2"></i>
+                    </span>
+                </div>
+
+                <div class="metric-value">
+                    UGX {{ loan.outstanding_balance|floatformat:2|intcomma }}
+                </div>
+
+                <div class="metric-caption">
+                    Remaining amount due
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         LOAN INFORMATION AND REPAYMENTS
+         ===================================================== -->
+
+    <section class="loan-information-panel">
+
+        <div class="information-header">
+
+            <h3 class="information-title">
+                <i class="bi bi-clipboard-data me-2"
+                   style="color:#e85d04"></i>
+                Loan information
+            </h3>
+
+            <p class="information-description">
+                Review loan terms, repayment activity and financial records.
+            </p>
+
+        </div>
+
+
+        <!-- Tabs -->
+
+        <div class="loan-detail-tabs"
+             role="tablist"
+             aria-label="Loan information">
+
+            <button type="button"
+                    class="loan-detail-tab active"
+                    id="loan-summary-tab"
+                    data-loan-tab="loan-summary-panel"
+                    role="tab"
+                    aria-controls="loan-summary-panel"
+                    aria-selected="true"
+                    tabindex="0">
+
+                <i class="bi bi-file-text"></i>
+                Loan details
+
+            </button>
+
+            <button type="button"
+                    class="loan-detail-tab"
+                    id="loan-repayments-tab"
+                    data-loan-tab="loan-repayments-panel"
+                    role="tab"
+                    aria-controls="loan-repayments-panel"
+                    aria-selected="false"
+                    tabindex="-1">
+
+                <i class="bi bi-arrow-left-right"></i>
+                Repayments
+
+            </button>
+
+        </div>
+
+
+        <div class="loan-panel-body">
+
+            <!-- =================================================
+                 LOAN DETAILS
+                 ================================================= -->
+
+            <section id="loan-summary-panel"
+                     class="loan-detail-panel"
+                     role="tabpanel"
+                     aria-labelledby="loan-summary-tab"
+                     tabindex="0">
+
+                <div class="row g-3">
+
+                    <div class="col-xl-7">
+
+                        <div class="detail-card">
+
+                            <h4 class="section-heading">
+                                <i class="bi bi-card-list me-2"
+                                   style="color:#e85d04"></i>
+                                Loan terms and details
+                            </h4>
+
+                            <div class="detail-item">
+
+                                <span class="detail-label">Loan purpose</span>
+
+                                <div class="detail-value">
+                                    {{ loan.purpose|linebreaksbr }}
+                                </div>
+
+                            </div>
+
+                            <div class="detail-item">
+
+                                <span class="detail-label">Repayment term</span>
+
+                                <div class="detail-value">
+                                    {{ loan.duration_weeks }} weeks
+                                </div>
+
+                            </div>
+
+                            {% if loan.due_date %}
+
+                                <div class="detail-item">
+
+                                    <span class="detail-label">Due date</span>
+
+                                    <div class="detail-value">
+                                        <i class="bi bi-calendar-event me-1"
+                                           style="color:#e85d04"></i>
+                                        {{ loan.due_date|date:"d M Y" }}
+                                    </div>
+
+                                </div>
+
+                            {% endif %}
+
+                            <div class="detail-item">
+
+                                <span class="detail-label">Application date</span>
+
+                                <div class="detail-value">
+                                    {{ loan.application_date|date:"d M Y" }}
+                                </div>
+
+                            </div>
+
+                            <div class="detail-item">
+
+                                <span class="detail-label">Record created</span>
+
+                                <div class="detail-value">
+                                    {{ loan.created_at|date:"d M Y H:i" }}
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="col-xl-5">
+
+                        <div class="detail-card">
+
+                            <h4 class="section-heading">
+                                <i class="bi bi-info-circle me-2"
+                                   style="color:#e85d04"></i>
+                                Record information
+                            </h4>
+
+                            <div class="loan-notice">
+
+                                <div class="notice-icon">
+                                    <i class="bi bi-check-circle"></i>
+                                </div>
+
+                                <div>
+
+                                    <h5 class="notice-title">
+                                        Direct loan record
+                                    </h5>
+
+                                    <p class="notice-description">
+                                        This loan is recorded immediately
+                                        and has no review or approval step.
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="mt-4">
+
+                                <span class="detail-label">
+                                    Current loan status
+                                </span>
+
+                                <span class="loan-status status-{{ loan.status }}">
+                                    {{ loan.get_status_display }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 REPAYMENTS
+                 ================================================= -->
+
+            <section id="loan-repayments-panel"
+                     class="loan-detail-panel"
+                     role="tabpanel"
+                     aria-labelledby="loan-repayments-tab"
+                     tabindex="0"
+                     hidden>
+
+
+                {% if loan.status == 'active' %}
+
+                    <!-- Repayment form -->
+
+                    <div class="repayment-form-card">
+
+                        <div class="repayment-form-heading">
+
+                            <div class="repayment-form-icon">
+                                <i class="bi bi-wallet2"></i>
+                            </div>
+
+                            <div>
+                                <h4 class="repayment-form-title">
+                                    Record loan repayment
+                                </h4>
+
+                                <p class="repayment-form-subtitle">
+                                    Enter the payment details and post the transaction.
+                                </p>
+                            </div>
+
+                        </div>
+
+
+                        <form method="post"
+                              action="{% url 'vsla:repayment_create' loan.loan_no %}">
+
+                            {% csrf_token %}
+
+                            <div class="row g-3">
+
+                                <div class="col-md-4">
+
+                                    <label for="{{ repayment_form.amount.id_for_label }}">
+                                        Amount (UGX)
+                                    </label>
+
+                                    {{ repayment_form.amount }}
+
+                                    {% if repayment_form.amount.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ repayment_form.amount.errors }}
+                                        </div>
+                                    {% endif %}
+
+                                </div>
+
+                                <div class="col-md-4">
+
+                                    <label for="{{ repayment_form.transaction_date.id_for_label }}">
+                                        Payment date
+                                    </label>
+
+                                    {{ repayment_form.transaction_date }}
+
+                                    {% if repayment_form.transaction_date.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ repayment_form.transaction_date.errors }}
+                                        </div>
+                                    {% endif %}
+
+                                </div>
+
+                                <div class="col-md-4">
+
+                                    <label for="{{ repayment_form.receipt_no.id_for_label }}">
+                                        Receipt number
+                                    </label>
+
+                                    {{ repayment_form.receipt_no }}
+
+                                    {% if repayment_form.receipt_no.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ repayment_form.receipt_no.errors }}
+                                        </div>
+                                    {% endif %}
+
+                                </div>
+
+                                <div class="col-12">
+
+                                    <label for="{{ repayment_form.notes.id_for_label }}">
+                                        Notes
+                                    </label>
+
+                                    {{ repayment_form.notes }}
+
+                                    {% if repayment_form.notes.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ repayment_form.notes.errors }}
+                                        </div>
+                                    {% endif %}
+
+                                </div>
+
+                                {% if repayment_form.non_field_errors %}
+                                    <div class="col-12">
+                                        <div class="alert alert-danger mb-0">
+                                            {{ repayment_form.non_field_errors }}
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                                <div class="col-12 d-flex justify-content-end">
+
+                                    <button type="submit"
+                                            class="btn-post-repayment">
+
+                                        <i class="bi bi-check2-circle"></i>
+                                        Post repayment
+
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                {% endif %}
+
+
+                <!-- Repayment history -->
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                    <h4 class="section-heading mb-0">
+                        <i class="bi bi-clock-history me-2"
+                           style="color:#e85d04"></i>
+                        Repayment history
+                    </h4>
+
+                    <span class="text-muted small">
+                        {{ repayments|length }} recorded repayment{{ repayments|length|pluralize }}
+                    </span>
+
+                </div>
+
+
+                <div class="table-responsive">
+
+                    <table class="table repayment-table">
+
+                        <thead>
+                            <tr>
+                                <th>Payment date</th>
+                                <th>Transaction reference</th>
+                                <th>Receipt number</th>
+                                <th class="text-end">Amount paid</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for repayment in repayments %}
+
+                                <tr>
+
+                                    <td class="text-nowrap">
+                                        {{ repayment.transaction_date|date:"d M Y" }}
+                                    </td>
+
+                                    <td class="repayment-reference">
+                                        {{ repayment.transaction_ref|default:"—" }}
+                                    </td>
+
+                                    <td>
+                                        {{ repayment.receipt_no|default:"—" }}
+                                    </td>
+
+                                    <td class="text-end repayment-amount">
+                                        UGX {{ repayment.amount|floatformat:0|intcomma }}
+                                    </td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+                                    <td colspan="4">
+
+                                        <div class="repayment-empty">
+
+                                            <i class="bi bi-receipt"></i>
+
+                                            <h6>No repayments recorded</h6>
+
+                                            <p class="small mb-0">
+                                                Repayment transactions will appear
+                                                here once they have been posted.
+                                            </p>
+
+                                        </div>
+
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- =========================================================
+     LOAN TAB FUNCTIONALITY
+     ========================================================= -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const container = document.querySelector('.vsla-loan-detail');
+
+    if (!container) return;
+
+    const tabs = Array.from(
+        container.querySelectorAll('[data-loan-tab]')
+    );
+
+    const panels = Array.from(
+        container.querySelectorAll('.loan-detail-panel')
+    );
+
+    if (!tabs.length || !panels.length) return;
+
+    function activateTab(selectedTab, moveFocus = false) {
+
+        const selectedPanelId = selectedTab.dataset.loanTab;
+
+        tabs.forEach(function (tab) {
+
+            const isActive = tab === selectedTab;
+
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', String(isActive));
+            tab.setAttribute('tabindex', isActive ? '0' : '-1');
+
+        });
+
+        panels.forEach(function (panel) {
+
+            const isVisible = panel.id === selectedPanelId;
+
+            panel.hidden = !isVisible;
+            panel.classList.toggle('d-none', !isVisible);
+
+        });
+
+        if (moveFocus) {
+            selectedTab.focus();
+        }
+    }
+
+    tabs.forEach(function (tab, index) {
+
+        tab.addEventListener('click', function () {
+            activateTab(tab);
+        });
+
+        tab.addEventListener('keydown', function (event) {
+
+            let nextIndex = index;
+
+            if (event.key === 'ArrowRight') {
+                nextIndex = (index + 1) % tabs.length;
+            } else if (event.key === 'ArrowLeft') {
+                nextIndex = (index - 1 + tabs.length) % tabs.length;
+            } else if (event.key === 'Home') {
+                nextIndex = 0;
+            } else if (event.key === 'End') {
+                nextIndex = tabs.length - 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+            activateTab(tabs[nextIndex], true);
+
+        });
+
+    });
+
+    // Show loan details by default.
+    activateTab(tabs[0]);
+
+});
+</script>
+
 {% endblock %}

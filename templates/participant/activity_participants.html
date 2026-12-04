@@ -1,0 +1,647 @@
+
+{% extends 'module_base.html' %}
+
+{% block title %}Link Participants | DDS-NK{% endblock %}
+
+{% block module_brand %}
+<i class="bi bi-bar-chart-line-fill"></i> MEAL
+{% endblock %}
+
+{% block nav %}
+    {% include 'participant/_nav.html' %}
+{% endblock %}
+
+{% block crumb %}
+    <span class="module-label meal-text">MEAL</span>
+    <h1>Link Participants</h1>
+{% endblock %}
+
+{% block content %}
+<style>
+
+/* =========================================================
+   DDS-NK MEAL - LINK PARTICIPANTS
+   Orange-red design system
+   Scoped styles
+   ========================================================= */
+
+.link-participants-page {
+    --link-primary: #e85d04;
+    --link-primary-dark: #b83220;
+    --link-text: #24343b;
+    --link-muted: #697980;
+    --link-border: #e5ebed;
+    --link-surface: #ffffff;
+
+    color: var(--link-text);
+    min-width: 0;
+}
+
+/* Page heading */
+
+.link-participants-page .link-page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.link-participants-page .page-eyebrow {
+    color: var(--link-primary);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .11em;
+    margin-bottom: .4rem;
+}
+
+.link-participants-page .page-title {
+    color: #18343a;
+    font-size: clamp(1.35rem, 2vw, 1.8rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    margin-bottom: .65rem;
+}
+
+.link-participants-page .activity-heading {
+    color: #344a50;
+    font-size: .87rem;
+    font-weight: 650;
+    margin-bottom: .55rem;
+}
+
+.link-participants-page .activity-code {
+    display: inline-flex;
+    padding: .25rem .5rem;
+    margin-right: .3rem;
+    color: var(--link-primary-dark);
+    background: #fff5f0;
+    border: 1px solid #f6c9b7;
+    border-radius: 6px;
+    font-size: .72rem;
+    font-weight: 800;
+}
+
+.link-participants-page .page-description {
+    color: var(--link-muted);
+    font-size: .77rem;
+    line-height: 1.6;
+}
+
+.link-participants-page .page-description i {
+    color: var(--link-primary);
+}
+
+/* Main panel */
+
+.link-participants-page .link-panel {
+    overflow: hidden;
+    background: var(--link-surface);
+    border: 1px solid var(--link-border);
+    border-radius: 15px;
+    box-shadow: 0 4px 18px rgba(24, 50, 58, .035);
+}
+
+.link-participants-page .link-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.35rem;
+    border-bottom: 1px solid var(--link-border);
+}
+
+.link-participants-page .panel-title {
+    color: #20373d;
+    font-size: .96rem;
+    font-weight: 800;
+    margin-bottom: .35rem;
+}
+
+.link-participants-page .panel-title i {
+    color: var(--link-primary);
+}
+
+.link-participants-page .panel-description {
+    color: var(--link-muted);
+    font-size: .77rem;
+    line-height: 1.5;
+}
+
+.link-participants-page .selection-label {
+    display: inline-flex;
+    align-items: center;
+    padding: .4rem .7rem;
+    color: var(--link-primary-dark);
+    background: #fff0e6;
+    border: 1px solid #f6c9b7;
+    border-radius: 999px;
+    font-size: .69rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.link-participants-page .link-panel-body {
+    padding: 1.35rem;
+}
+
+/* Selection toolbar */
+
+.link-participants-page .selection-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.link-participants-page .selection-heading {
+    color: #263e43;
+    font-size: .88rem;
+    font-weight: 800;
+}
+
+.link-participants-page .selection-hint {
+    color: var(--link-muted);
+    font-size: .73rem;
+}
+
+.link-participants-page .btn-select-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 37px;
+    padding: .55rem .85rem;
+    color: var(--link-primary-dark);
+    background: #fff5f0;
+    border: 1px solid #f6c9b7;
+    border-radius: 9px;
+    font-size: .75rem;
+    font-weight: 750;
+    white-space: nowrap;
+    transition: all .2s ease;
+}
+
+.link-participants-page .btn-select-toggle:hover {
+    background: #ffe7d9;
+}
+
+/* Participant cards */
+
+.link-participants-page .participant-grid {
+    padding: 1rem;
+    background: #fafcfc;
+    border: 1px solid var(--link-border);
+    border-radius: 11px;
+}
+
+.link-participants-page .link-participant-option {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-height: 48px;
+    padding: .7rem .8rem;
+    color: #40565d;
+    background: #fff;
+    border: 1px solid #e3e9eb;
+    border-radius: 9px;
+    font-size: .79rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+
+.link-participants-page .link-participant-option:hover {
+    background: #fffaf8;
+    border-color: #f2c8b8;
+}
+
+.link-participants-page .link-participant-option input {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    accent-color: var(--link-primary);
+    cursor: pointer;
+}
+
+.link-participants-page .participant-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.link-participants-page .selected-icon {
+    display: none;
+    margin-left: auto;
+    color: var(--link-primary);
+}
+
+.link-participants-page .link-participant-option:has(input:checked) {
+    color: var(--link-primary-dark);
+    background: #fff5f0;
+    border-color: #edb79f;
+}
+
+.link-participants-page .link-participant-option:has(input:checked)
+.selected-icon {
+    display: inline-block;
+}
+
+/* Empty state */
+
+.link-participants-page .empty-participants {
+    padding: 3rem 1rem;
+    text-align: center;
+}
+
+.link-participants-page .empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 62px;
+    height: 62px;
+    margin: 0 auto 1rem;
+    color: var(--link-primary);
+    background: #fff0e6;
+    border-radius: 18px;
+    font-size: 1.65rem;
+}
+
+.link-participants-page .empty-participants h6 {
+    color: #263e43;
+    font-size: .9rem;
+    font-weight: 800;
+}
+
+.link-participants-page .empty-participants p {
+    max-width: 400px;
+    margin: 0 auto 1rem;
+    color: var(--link-muted);
+    font-size: .78rem;
+    line-height: 1.7;
+}
+
+/* Buttons */
+
+.link-participants-page .btn-link-primary,
+.link-participants-page .btn-link-outline,
+.link-participants-page .btn-link-attendance,
+.link-participants-page .btn-link-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    min-height: 40px;
+    padding: .6rem .9rem;
+    border-radius: 9px;
+    font-size: .78rem;
+    font-weight: 750;
+    text-decoration: none;
+    transition: all .2s ease;
+}
+
+.link-participants-page .btn-link-primary {
+    min-height: 43px;
+    color: #fff;
+    background: var(--link-primary);
+    border: 1px solid var(--link-primary);
+    box-shadow: 0 3px 8px rgba(232, 93, 4, .15);
+}
+
+.link-participants-page .btn-link-primary:hover {
+    color: #fff;
+    background: var(--link-primary-dark);
+    border-color: var(--link-primary-dark);
+    transform: translateY(-1px);
+}
+
+.link-participants-page .btn-link-outline {
+    color: var(--link-primary-dark);
+    background: #fff;
+    border: 1px solid #f2c8b8;
+}
+
+.link-participants-page .btn-link-outline:hover {
+    color: var(--link-primary-dark);
+    background: #fff0e6;
+}
+
+.link-participants-page .btn-link-attendance {
+    color: #fff;
+    background: #b83220;
+    border: 1px solid #b83220;
+}
+
+.link-participants-page .btn-link-attendance:hover {
+    color: #fff;
+    background: #962719;
+}
+
+.link-participants-page .btn-link-secondary {
+    color: #53666d;
+    background: #fff;
+    border: 1px solid var(--link-border);
+}
+
+.link-participants-page .btn-link-secondary:hover {
+    color: #344a50;
+    background: #f7f9fa;
+}
+
+/* Form actions */
+
+.link-participants-page .link-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+    border-top: 1px solid var(--link-border);
+}
+
+/* Responsive */
+
+@media (max-width: 767.98px) {
+
+    .link-participants-page .link-page-heading {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .link-participants-page .link-panel-header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    .link-participants-page .link-panel-body {
+        padding: 1rem;
+    }
+
+    .link-participants-page .link-form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .link-participants-page .link-form-actions .btn {
+        width: 100%;
+    }
+
+    .link-participants-page .participant-grid {
+        padding: .7rem;
+    }
+}
+
+@media (max-width: 420px) {
+
+    .link-participants-page .selection-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .link-participants-page .btn-select-toggle {
+        width: 100%;
+    }
+}
+
+</style>
+<div class="container-fluid px-0 link-participants-page">
+
+    <!-- Page heading -->
+    <div class="link-page-heading">
+
+        <div>
+            <div class="page-eyebrow">MEAL MANAGEMENT</div>
+
+            <h2 class="page-title">Link Participants</h2>
+
+            <p class="activity-heading">
+                <span class="activity-code">{{ activity.code }}</span>
+                {{ activity.title }}
+            </p>
+
+            <p class="page-description mb-0">
+                <i class="bi bi-info-circle me-1"></i>
+                Select the participant pool eligible for attendance
+                recording on this activity.
+            </p>
+        </div>
+
+        <a class="btn btn-link-outline"
+           href="{% url 'meal:activities' %}">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to activities
+        </a>
+
+    </div>
+
+    <!-- Participant linking panel -->
+    <div class="link-panel">
+
+        <div class="link-panel-header">
+
+            <div>
+                <h5 class="panel-title">
+                    <i class="bi bi-people me-2"></i>
+                    Available participants
+                </h5>
+
+                <p class="panel-description mb-0">
+                    Choose the participants who are eligible to attend this activity.
+                </p>
+            </div>
+
+            <span class="selection-label">
+                <i class="bi bi-check2-circle me-1"></i>
+                Participant selection
+            </span>
+
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="link-panel-body">
+
+                <div class="selection-toolbar">
+
+                    <div>
+                        <h6 class="selection-heading mb-1">
+                            Select participants
+                        </h6>
+
+                        <p class="selection-hint mb-0">
+                            You can select multiple participants.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-select-toggle"
+                            id="toggle-participants">
+                        <i class="bi bi-check2-square me-1"></i>
+                        Select all
+                    </button>
+
+                </div>
+
+                <div class="participant-grid">
+
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-2">
+
+                        {% for checkbox in form.participants %}
+
+                            <div class="col">
+
+                                <label class="link-participant-option">
+
+                                    {{ checkbox.tag }}
+
+                                    <span class="participant-name">
+                                        {{ checkbox.choice_label }}
+                                    </span>
+
+                                    <i class="bi bi-check-circle-fill selected-icon"></i>
+
+                                </label>
+
+                            </div>
+
+                        {% empty %}
+
+                            <div class="col-12">
+
+                                <div class="empty-participants">
+                                    <div class="empty-icon">
+                                        <i class="bi bi-people"></i>
+                                    </div>
+
+                                    <h6>No active participants available</h6>
+
+                                    <p>
+                                        Create active participant records before
+                                        linking participants to this activity.
+                                    </p>
+
+                                    <a href="{% url 'participant:list' %}"
+                                       class="btn btn-link-outline">
+                                        <i class="bi bi-person-plus me-1"></i>
+                                        View participants
+                                    </a>
+                                </div>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                <!-- Form actions -->
+                <div class="link-form-actions">
+
+                    <button type="submit"
+                            class="btn btn-link-primary">
+                        <i class="bi bi-save me-1"></i>
+                        Save linked participants
+                    </button>
+
+                    <a class="btn btn-link-attendance"
+                       href="{% url 'participant:activity_attendance' activity.pk %}">
+                        <i class="bi bi-calendar-check me-1"></i>
+                        Take attendance
+                    </a>
+
+                    <a class="btn btn-link-secondary"
+                       href="{% url 'meal:activities' %}">
+                        Cancel
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    function initialiseParticipantSelection() {
+        const page = document.querySelector('.link-participants-page');
+        if (!page) return;
+
+        const toggleButton = page.querySelector('#toggle-participants');
+        const checkboxes = Array.from(
+            page.querySelectorAll('.participant-grid input[type="checkbox"]')
+        );
+
+        if (!toggleButton || checkboxes.length === 0) {
+            if (toggleButton) {
+                toggleButton.disabled = true;
+            }
+            return;
+        }
+
+        function updateToggleButton() {
+            const allChecked = checkboxes.every(
+                checkbox => checkbox.checked
+            );
+
+            const someChecked = checkboxes.some(
+                checkbox => checkbox.checked
+            );
+
+            if (allChecked) {
+                toggleButton.innerHTML =
+                    '<i class="bi bi-square me-1"></i> Deselect all';
+            } else if (someChecked) {
+                toggleButton.innerHTML =
+                    '<i class="bi bi-check2-square me-1"></i> Select all';
+            } else {
+                toggleButton.innerHTML =
+                    '<i class="bi bi-check2-square me-1"></i> Select all';
+            }
+        }
+
+        toggleButton.addEventListener('click', function () {
+            const allChecked = checkboxes.every(
+                checkbox => checkbox.checked
+            );
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = !allChecked;
+
+                // Notify any other scripts listening for checkbox changes.
+                checkbox.dispatchEvent(
+                    new Event('change', { bubbles: true })
+                );
+            });
+
+            updateToggleButton();
+        });
+
+        checkboxes.forEach(function (checkbox) {
+            checkbox.addEventListener('change', updateToggleButton);
+        });
+
+        updateToggleButton();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded',
+            initialiseParticipantSelection
+        );
+    } else {
+        initialiseParticipantSelection();
+    }
+})();
+</script>
+
+{% endblock %}

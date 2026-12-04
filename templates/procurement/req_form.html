@@ -937,11 +937,11 @@ document.addEventListener('DOMContentLoaded', function () {
         select.replaceChildren(new Option('Select a plan item', ''));
 
         planItems.forEach(item => {
-            const label = item.product
-                ? `${item.product} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ${item.description || ''}`
-                : (item.description || 'Plan item');
-
-            const option = new Option(label, item.id);
+            const detail = item.description || item.product_description || '';
+            const cleanLabel = item.product
+                ? (detail ? `${item.product} - ${detail}` : item.product)
+                : (detail || 'Plan item');
+            const option = new Option(cleanLabel, item.id);
             select.add(option);
         });
 

@@ -671,6 +671,7 @@
                                 <tr>
                                     <td class="pd-product">
                                         {{ item.product.name|default:"—" }}
+                                        {% if item.product.description %}<div class="small text-muted">{{ item.product.description }}</div>{% endif %}
                                     </td>
 
                                     <td class="pd-description">

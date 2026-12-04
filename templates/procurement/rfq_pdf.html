@@ -49,7 +49,7 @@
         <thead><tr><th style="width:7%">#</th><th style="width:48%">Description</th><th style="width:18%">Unit</th><th style="width:12%" class="num">Quantity</th><th style="width:15%">Delivery date</th></tr></thead>
         <tbody>
             {% for item in items %}
-                <tr><td>{{ forloop.counter }}</td><td>{{ item.description }}</td><td>{{ item.unit_measure }}</td><td class="num">{{ item.qty|floatformat:2 }}</td><td>{{ item.delivery_date|date:'d M Y' }}</td></tr>
+                <tr><td>{{ forloop.counter }}</td><td>{{ item.description|default:item.procurement_item.product.description|default:item.procurement_item.product.name|default:'Unspecified item' }}{% if item.procurement_item.product.description %}<br/><small>Product specification: {{ item.procurement_item.product.description }}</small>{% endif %}</td><td>{{ item.unit_measure }}</td><td class="num">{{ item.qty|floatformat:2 }}</td><td>{{ item.delivery_date|date:'d M Y' }}</td></tr>
             {% empty %}
                 <tr><td colspan="5">No items listed.</td></tr>
             {% endfor %}

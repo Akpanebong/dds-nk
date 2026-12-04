@@ -177,6 +177,14 @@
                                 <span class="hr-leave-status-dot"></span>
                                 {{ leave.get_status_display }}
                             </span>
+                            {% if leave.has_date_conflict %}
+                            <button type="button"
+                                    class="hr-leave-conflict-flag"
+                                    data-conflict-modal="leave-conflict-{{ leave.pk }}"
+                                    title="View conflicting staff and dates">
+                                <i class="bi bi-flag-fill"></i> Date conflict
+                            </button>
+                            {% endif %}
                         </td>
                     </tr>
 
@@ -211,6 +219,42 @@
             </table>
         </div>
 
+        {% for leave in leaves %}
+            {% if leave.has_date_conflict %}
+            <dialog id="leave-conflict-{{ leave.pk }}" class="hr-conflict-dialog">
+                <div class="hr-conflict-dialog-header">
+                    <div>
+                        <span class="hr-conflict-eyebrow">DATE CONFLICT REVIEW</span>
+                        <h3>Conflicting staff</h3>
+                        <p>Overlap for {{ leave.start_date|date:"d M Y" }} to {{ leave.end_date|date:"d M Y" }}.</p>
+                    </div>
+                    <button type="button" class="hr-conflict-close" data-close-conflict>
+                        <i class="bi bi-x-lg"></i><span class="visually-hidden">Close</span>
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table hr-conflict-table mb-0">
+                        <thead><tr><th>Staff</th><th>Department</th><th>Conflicted day(s)</th><th>Record</th></tr></thead>
+                        <tbody>
+                            {% for conflict in leave.conflict_details %}
+                            <tr>
+                                <td>{{ conflict.staff }}</td>
+                                <td>{{ conflict.department }}</td>
+                                <td>{{ conflict.start|date:"d M Y" }} to {{ conflict.end|date:"d M Y" }}</td>
+                                <td>{{ conflict.source }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="hr-conflict-dialog-footer">
+                    <span><i class="bi bi-info-circle"></i> Approval remains a supervisor and HR decision.</span>
+                    <button type="button" class="btn btn-outline-secondary" data-close-conflict>Close</button>
+                </div>
+            </dialog>
+            {% endif %}
+        {% endfor %}
+
         <div class="hr-leave-panel-footer">
             <span>
                 <i class="bi bi-info-circle me-1"></i>
@@ -220,6 +264,42 @@
                 {{ leaves|length }} records displayed
             </span>
         </div>
+
+        {% for schedule in leave_schedules %}
+            {% if schedule.has_date_conflict %}
+            <dialog id="schedule-conflict-{{ schedule.pk }}" class="hr-conflict-dialog">
+                <div class="hr-conflict-dialog-header">
+                    <div>
+                        <span class="hr-conflict-eyebrow">DATE CONFLICT REVIEW</span>
+                        <h3>Conflicting staff</h3>
+                        <p>Overlap for {{ schedule.start_date|date:"d M Y" }} to {{ schedule.end_date|date:"d M Y" }}.</p>
+                    </div>
+                    <button type="button" class="hr-conflict-close" data-close-conflict>
+                        <i class="bi bi-x-lg"></i><span class="visually-hidden">Close</span>
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table hr-conflict-table mb-0">
+                        <thead><tr><th>Staff</th><th>Department</th><th>Conflicted day(s)</th><th>Record</th></tr></thead>
+                        <tbody>
+                            {% for conflict in schedule.conflict_details %}
+                            <tr>
+                                <td>{{ conflict.staff }}</td>
+                                <td>{{ conflict.department }}</td>
+                                <td>{{ conflict.start|date:"d M Y" }} to {{ conflict.end|date:"d M Y" }}</td>
+                                <td>{{ conflict.source }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="hr-conflict-dialog-footer">
+                    <span><i class="bi bi-info-circle"></i> Approval remains a supervisor and HR decision.</span>
+                    <button type="button" class="btn btn-outline-secondary" data-close-conflict>Close</button>
+                </div>
+            </dialog>
+            {% endif %}
+        {% endfor %}
     </section>
 
     {% if is_hr %}
@@ -252,7 +332,16 @@
                         <td>{{ schedule.leave_type|default:"—" }}</td>
                         <td>{{ schedule.year }}</td>
                         <td>{{ schedule.start_date|date:"d M Y" }} to {{ schedule.end_date|date:"d M Y" }}</td>
-                        <td>{{ schedule.get_status_display }}</td>
+                        <td>
+                            {{ schedule.get_status_display }}
+                            {% if schedule.has_date_conflict %}
+                            <button type="button"
+                                    class="hr-leave-conflict-flag d-block"
+                                    data-conflict-modal="schedule-conflict-{{ schedule.pk }}">
+                                <i class="bi bi-flag-fill"></i> Date conflict
+                            </button>
+                            {% endif %}
+                        </td>
                     </tr>
                     {% empty %}
                     <tr><td colspan="5" class="text-center py-4 text-muted">No scheduled leave plans have been submitted.</td></tr>
@@ -669,6 +758,97 @@
         border-radius: 50%;
     }
 
+    .hr-leave-conflict-flag {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        margin-top: .35rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #b42318;
+        font-size: .7rem;
+        font-weight: 750;
+        cursor: pointer;
+    }
+
+    .hr-leave-conflict-flag:hover {
+        color: #7f1d1d;
+        text-decoration: underline;
+    }
+
+    .hr-conflict-dialog {
+        width: min(760px, calc(100vw - 2rem));
+        max-width: 760px;
+        padding: 0;
+        border: 0;
+        border-radius: 16px;
+        color: var(--hr-ink);
+        background: #fff;
+        box-shadow: 0 24px 80px rgba(59, 41, 56, .25);
+    }
+
+    .hr-conflict-dialog::backdrop {
+        background: rgba(35, 24, 33, .52);
+    }
+
+    .hr-conflict-dialog-header,
+    .hr-conflict-dialog-footer {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.1rem 1.25rem;
+    }
+
+    .hr-conflict-dialog-header {
+        border-bottom: 1px solid var(--hr-border);
+    }
+
+    .hr-conflict-dialog-header h3 {
+        margin: .15rem 0 .25rem;
+        font-size: 1.15rem;
+    }
+
+    .hr-conflict-dialog-header p,
+    .hr-conflict-dialog-footer {
+        margin: 0;
+        color: var(--hr-muted);
+        font-size: .8rem;
+    }
+
+    .hr-conflict-eyebrow {
+        color: #b42318;
+        font-size: .65rem;
+        font-weight: 800;
+        letter-spacing: .08em;
+    }
+
+    .hr-conflict-close {
+        border: 0;
+        background: transparent;
+        color: var(--hr-muted);
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .hr-conflict-table {
+        font-size: .82rem;
+    }
+
+    .hr-conflict-table th {
+        color: var(--hr-muted);
+        background: #fcf9fb;
+        font-size: .68rem;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+    }
+
+    .hr-conflict-dialog-footer {
+        align-items: center;
+        border-top: 1px solid var(--hr-border);
+    }
+
     .hr-leave-status[data-status*="pending"],
     .hr-leave-status[data-status*="review"] {
         color: #875900;
@@ -938,6 +1118,28 @@ document.addEventListener('DOMContentLoaded', function () {
 
     search.addEventListener('input', filterRows);
     filter.addEventListener('change', filterRows);
+
+    document.querySelectorAll('[data-conflict-modal]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const dialog = document.getElementById(button.dataset.conflictModal);
+            if (dialog && typeof dialog.showModal === 'function') {
+                dialog.showModal();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-close-conflict]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const dialog = button.closest('dialog');
+            if (dialog) dialog.close();
+        });
+    });
+
+    document.querySelectorAll('.hr-conflict-dialog').forEach(function (dialog) {
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog) dialog.close();
+        });
+    });
 
     updateSummary();
     filterRows();

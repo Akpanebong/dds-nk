@@ -559,8 +559,8 @@ def plan_decision(request, slug):
 
 
 @login_required
-def project_budget_info(request, slug):
-    project = get_object_or_404(Project, slug=slug)
+def project_budget_info(request, pk):
+    project = get_object_or_404(Project, pk=pk)
     fiscal_year = request.GET.get('fiscal_year') or ProjectBudget.current_fiscal_year()
     period = request.GET.get('period') or ProjectBudget.FULL_YEAR
     budget = ProjectBudget.objects.filter(project=project, fiscal_year=fiscal_year, period=period).first()
@@ -571,8 +571,19 @@ def project_budget_info(request, slug):
 
 @login_required
 def product_info(request, code):
-    product = get_object_or_404(Product, code=code)
-    return JsonResponse({'name': product.name, 'unit_price': str(product.est_unit_cost), 'unit': product.get_unit_display()})
+    # ModelChoiceField values are normally primary keys, while older
+    # procurement forms may submit the catalogue code. Support both forms.
+    product = Product.objects.filter(code=code).first()
+    if product is None and str(code).isdigit():
+        product = get_object_or_404(Product, pk=int(code))
+    if product is None:
+        raise get_object_or_404(Product, code=code)
+    return JsonResponse({
+        'name': product.name,
+        'description': product.description or product.name,
+        'unit_price': str(product.est_unit_cost),
+        'unit': product.get_unit_display(),
+    })
 
 
 # Compatibility alias for the previous requests route.

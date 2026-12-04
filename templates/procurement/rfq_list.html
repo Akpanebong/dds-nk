@@ -744,6 +744,7 @@
                     <tr>
                         <th scope="col">RFQ reference</th>
                         <th scope="col">Requisition / project</th>
+                        <th scope="col">Items / specifications</th>
                         <th scope="col">Suppliers</th>
                         <th scope="col">Deadline</th>
                         <th scope="col" class="text-end">Value (UGX)</th>
@@ -780,6 +781,13 @@
                                     <i class="bi bi-folder2 me-1"></i>
                                     {{ rfq.req.project.name|default:"No project assigned" }}
                                 </span>
+                            </td>
+
+                            <td>
+                                {% for line in rfq.req.items.all|slice:":3" %}
+                                    <div class="small fw-semibold">{{ line.description|default:line.procurement_item.product.description|default:line.procurement_item.product.name|default:"Unspecified item" }}</div>
+                                    {% if line.procurement_item.product.description %}<div class="rfq-subtext">{{ line.procurement_item.product.description|truncatechars:100 }}</div>{% endif %}
+                                {% empty %}<span class="rfq-subtext">No items recorded</span>{% endfor %}
                             </td>
 
                             <td>
@@ -874,7 +882,7 @@
 
                     {% empty %}
                         <tr>
-                            <td colspan="7">
+                            <td colspan="8">
                                 <div class="rfq-empty">
                                     <div class="rfq-empty-icon">
                                         <i class="bi bi-send"></i>

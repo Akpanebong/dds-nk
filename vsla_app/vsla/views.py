@@ -1,65 +1,27 @@
 import json
 from decimal import Decimal
-from datetime import timedelta
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum, Count
-from django.http import HttpResponseForbidden
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .access import vsla_access_required
-from .forms import VSLAGroupForm, VSLAMemberForm, SavingsTransactionForm, LoanForm, LoanRepaymentForm, VSLA_MeetingForm, SocialFundTransactionForm
-from .models import VSLAGroup, VSLAMember, SavingsTransaction, Loan, LoanRepayment, VSLA_Meeting, SocialFundTransaction, LedgerEntry
+from .forms import VSLAGroupForm, VSLAMemberForm, VSLAMemberGoalForm, SavingsTransactionForm, LoanForm, LoanRepaymentForm, VSLA_MeetingForm, GroupActivityForm, SocialFundTransactionForm
+from .models import VSLAGroup, VSLAMember, VSLAMemberGoal, SavingsTransaction, Loan, LoanRepayment, VSLA_Meeting, GroupActivity, SocialFundTransaction, LedgerEntry
 
 
-# @vsla_access_required
-# def dashboard(request):
-#     groups = VSLAGroup.objects.all()
-#     members = VSLAMember.objects.all()
-#     loans = Loan.objects.all()
-#     savings = SavingsTransaction.objects.filter(status=LedgerEntry.Status.POSTED)
-#     total_savings = savings.filter(transaction_type=SavingsTransaction.Type.DEPOSIT).aggregate(v=Sum("amount"))["v"] or Decimal("0")
-#     withdrawals = savings.filter(transaction_type__in=[SavingsTransaction.Type.WITHDRAWAL, SavingsTransaction.Type.SHARE_OUT]).aggregate(v=Sum("amount"))["v"] or Decimal("0")
-#     loan_disbursed = Loan.objects.filter(status__in=[Loan.Status.DISBURSED, Loan.Status.CLOSED]).aggregate(v=Sum("approved_amount"))["v"] or Decimal("0")
-#     outstanding = sum((loan.outstanding_balance for loan in loans.filter(status=Loan.Status.DISBURSED)), Decimal("0"))
-#     social = SocialFundTransaction.objects.filter(status=LedgerEntry.Status.POSTED)
-#     social_in = social.filter(transaction_type=SocialFundTransaction.Type.CONTRIBUTION).aggregate(v=Sum("amount"))["v"] or Decimal("0")
-#     social_out = social.filter(transaction_type=SocialFundTransaction.Type.SUPPORT).aggregate(v=Sum("amount"))["v"] or Decimal("0")
-#     month_start = timezone.localdate().replace(day=1)
-#     recent_savings = savings.select_related("group", "member").order_by("-transaction_date", "-created_at")[:8]
-#     recent_loans = loans.select_related("group", "member").order_by("-created_at")[:6]
-#     status_counts = list(groups.values("status").annotate(total=Count("id")).order_by("status"))
-#     chart_data = {
-#         "groupLabels": [item["status"].replace("_", " ").title() for item in status_counts],
-#         "groupValues": [item["total"] for item in status_counts],
-#         "savingsLabels": ["Deposits", "Withdrawals / share-outs"],
-#         "savingsValues": [float(total_savings), float(withdrawals)],
-#         "loanLabels": ["Outstanding", "Repaid"],
-#         "loanValues": [float(outstanding), float(max(Decimal("0"), loan_disbursed - outstanding))],
-#     }
-#     context = {
-#         "title": "VSLA Intelligence Dashboard",
-#         "total_groups": groups.count(),
-#         "active_groups": groups.filter(status=VSLAGroup.Status.ACTIVE).count(),
-#         "active_members": members.filter(status=VSLAMember.Status.ACTIVE).count(),
-#         "total_members": members.count(),
-#         "total_savings": total_savings,
-#         "net_savings": total_savings - withdrawals,
-#         "loan_disbursed": loan_disbursed,
-#         "outstanding_loans": outstanding,
-#         "pending_loans": loans.filter(status=Loan.Status.SUBMITTED).count(),
-#         "social_fund_balance": social_in - social_out,
-#         "recent_savings": recent_savings,
-#         "recent_loans": recent_loans,
-#         "chart_data": chart_data,
-#     }
-#     return render(request, "vsla/dashboard.html", context)
+def _get_by_identifier(queryset, identifier, field_name):
+    """Resolve a VSLA record by its public identifier or numeric primary key."""
+    obj = queryset.filter(**{field_name: identifier}).first()
+    if obj is None and str(identifier).isdigit():
+        obj = queryset.filter(pk=int(identifier)).first()
+    if obj is None:
+        raise Http404("No matching VSLA record was found.")
+    return obj
 
-from decimal import Decimal
 
 from django.db.models import (
     Count,
@@ -153,11 +115,7 @@ def dashboard(request):
     )
 
     loan_portfolio = Loan.objects.annotate(
-        dashboard_principal=Coalesce(
-            "approved_amount",
-            "requested_amount",
-            output_field=MONEY,
-        ),
+        dashboard_principal=F("requested_amount"),
         dashboard_repaid=Coalesce(
             Subquery(repayment_totals, output_field=MONEY),
             zero_value,
@@ -187,37 +145,20 @@ def dashboard(request):
     )
 
     loan_stats = loan_portfolio.aggregate(
-        loan_disbursed=Sum(
-            "approved_amount",
-            filter=Q(
-                status__in=[
-                    Loan.Status.DISBURSED,
-                    Loan.Status.CLOSED,
-                ],
-            ),
-        ),
+        loan_principal=Sum("requested_amount"),
         outstanding=Sum(
             "dashboard_outstanding",
-            filter=Q(status=Loan.Status.DISBURSED),
-        ),
-        pending_loans=Count(
-            "pk",
-            filter=Q(status=Loan.Status.SUBMITTED),
+            filter=Q(status=Loan.Status.ACTIVE),
         ),
     )
 
-    loan_disbursed = loan_stats["loan_disbursed"] or ZERO
+    loan_principal = loan_stats["loan_principal"] or ZERO
     outstanding = loan_stats["outstanding"] or ZERO
 
-    # Actual posted repayments, rather than estimating repayment
-    # as disbursed principal minus outstanding principal.
+    # Actual posted repayments.
     total_repaid = (
         LoanRepayment.objects.filter(
             status=LedgerEntry.Status.POSTED,
-            loan__status__in=[
-                Loan.Status.DISBURSED,
-                Loan.Status.CLOSED,
-            ],
         ).aggregate(total=Sum("amount"))["total"]
         or ZERO
     )
@@ -314,9 +255,8 @@ def dashboard(request):
         "total_savings": total_savings,
         "net_savings": net_savings,
 
-        "loan_disbursed": loan_disbursed,
+        "loan_principal": loan_principal,
         "outstanding_loans": outstanding,
-        "pending_loans": loan_stats["pending_loans"],
 
         "social_fund_balance": social_fund_balance,
 
@@ -352,13 +292,53 @@ def group_create(request):
 
 @vsla_access_required
 def group_detail(request, slug):
-    group = get_object_or_404(VSLAGroup, slug=slug)
+    group = _get_by_identifier(VSLAGroup.objects.all(), slug, "slug")
     members = group.members.all()
+    activities = group.activities.all()[:10]
     transactions = group.savings_transactions.select_related("member", "recorded_by").order_by("-transaction_date")[:12]
     loans = group.loans.select_related("member").order_by("-created_at")[:10]
     deposits = group.savings_transactions.filter(status=LedgerEntry.Status.POSTED, transaction_type=SavingsTransaction.Type.DEPOSIT).aggregate(v=Sum("amount"))["v"] or Decimal("0")
     withdrawals = group.savings_transactions.filter(status=LedgerEntry.Status.POSTED, transaction_type__in=[SavingsTransaction.Type.WITHDRAWAL, SavingsTransaction.Type.SHARE_OUT]).aggregate(v=Sum("amount"))["v"] or Decimal("0")
-    return render(request, "vsla/group_detail.html", {"group": group, "members": members, "transactions": transactions, "loans": loans, "group_savings": deposits-withdrawals, "title": group.name})
+    return render(request, "vsla/group_detail.html", {"group": group, "members": members, "transactions": transactions, "loans": loans, "activities": activities, "group_savings": deposits-withdrawals, "title": group.name})
+
+
+@vsla_access_required
+def activity_list(request):
+    activities = GroupActivity.objects.select_related("group", "recorded_by").all()
+    group_id = request.GET.get("group")
+    if group_id:
+        activities = activities.filter(group_id=group_id)
+    status = request.GET.get("status")
+    if status:
+        activities = activities.filter(status=status)
+    q = request.GET.get("q", "").strip()
+    if q:
+        activities = activities.filter(title__icontains=q) | activities.filter(facilitator__icontains=q) | activities.filter(group__name__icontains=q)
+    return render(request, "vsla/activity_list.html", {
+        "activities": activities[:250],
+        "groups": VSLAGroup.objects.order_by("name"),
+        "statuses": GroupActivity.Status.choices,
+        "q": q,
+        "selected_group": group_id,
+        "selected_status": status,
+        "title": "Group Activities",
+    })
+
+
+@vsla_access_required
+def activity_create(request):
+    initial = {}
+    group_id = request.GET.get("group")
+    if group_id:
+        initial["group"] = group_id
+    form = GroupActivityForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        activity = form.save(commit=False)
+        activity.recorded_by = request.user
+        activity.save()
+        messages.success(request, "Group activity recorded successfully.")
+        return redirect("vsla:activity_list")
+    return render(request, "vsla/form.html", {"form": form, "title": "Record Group Activity", "eyebrow": "GROUP ACTIVITIES", "cancel_url": "vsla:activity_list"})
 
 
 @vsla_access_required
@@ -387,12 +367,49 @@ def member_create(request):
 
 @vsla_access_required
 def member_detail(request, member_no):
-    member = get_object_or_404(VSLAMember.objects.select_related("group"), member_no=member_no)
+    member = _get_by_identifier(VSLAMember.objects.select_related("group"), member_no, "member_no")
+    goals = member.goals.all()
     savings = member.savings_transactions.order_by("-transaction_date", "-created_at")[:20]
     loans = member.loans.order_by("-created_at")
     total_saved = member.savings_transactions.filter(status=LedgerEntry.Status.POSTED, transaction_type=SavingsTransaction.Type.DEPOSIT).aggregate(v=Sum("amount"))["v"] or Decimal("0")
     total_out = member.savings_transactions.filter(status=LedgerEntry.Status.POSTED, transaction_type__in=[SavingsTransaction.Type.WITHDRAWAL, SavingsTransaction.Type.SHARE_OUT]).aggregate(v=Sum("amount"))["v"] or Decimal("0")
-    return render(request, "vsla/member_detail.html", {"member": member, "savings": savings, "loans": loans, "member_balance": total_saved-total_out, "title": member.full_name})
+    return render(request, "vsla/member_detail.html", {"member": member, "savings": savings, "loans": loans, "goals": goals, "member_balance": total_saved-total_out, "title": member.full_name})
+
+
+@vsla_access_required
+def member_edit(request, member_no):
+    member = _get_by_identifier(VSLAMember.objects.all(), member_no, "member_no")
+    form = VSLAMemberForm(request.POST or None, instance=member)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"{member.full_name}'s member and goal details were updated.")
+        return redirect("vsla:member_detail", member_no=member.member_no)
+    return render(request, "vsla/form.html", {"form": form, "title": f"Edit {member.full_name}", "eyebrow": "MEMBER AND GOAL DETAILS", "cancel_url": "vsla:member_detail", "cancel_url_kwargs": {"member_no": member.member_no}})
+
+
+@vsla_access_required
+def member_goal_create(request, member_no):
+    member = _get_by_identifier(VSLAMember.objects.all(), member_no, "member_no")
+    form = VSLAMemberGoalForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        goal = form.save(commit=False)
+        goal.member = member
+        goal.save()
+        messages.success(request, f"Goal added for {member.full_name}.")
+        return redirect("vsla:member_detail", member_no=member.member_no)
+    return render(request, "vsla/form.html", {"form": form, "title": f"Add goal for {member.full_name}", "eyebrow": "SAVINGS-FUNDED GOAL", "cancel_url": "vsla:member_detail", "cancel_url_kwargs": {"member_no": member.member_no}})
+
+
+@vsla_access_required
+def member_goal_edit(request, member_no, goal_id):
+    member = _get_by_identifier(VSLAMember.objects.all(), member_no, "member_no")
+    goal = get_object_or_404(VSLAMemberGoal, pk=goal_id, member=member)
+    form = VSLAMemberGoalForm(request.POST or None, instance=goal)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Member goal updated.")
+        return redirect("vsla:member_detail", member_no=member.member_no)
+    return render(request, "vsla/form.html", {"form": form, "title": f"Update goal for {member.full_name}", "eyebrow": "SAVINGS-FUNDED GOAL", "cancel_url": "vsla:member_detail", "cancel_url_kwargs": {"member_no": member.member_no}})
 
 
 @vsla_access_required
@@ -435,14 +452,14 @@ def savings_create(request):
 
 @vsla_access_required
 def loan_list(request):
-    qs = Loan.objects.select_related("group", "member", "reviewed_by").all()
+    qs = Loan.objects.select_related("group", "member").all()
     status = request.GET.get("status")
     if status:
         qs = qs.filter(status=status)
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(loan_no__icontains=q) | qs.filter(member__first_name__icontains=q) | qs.filter(member__last_name__icontains=q)
-    return render(request, "vsla/loan_list.html", {"loans": qs[:250], "q": q, "selected_status": status, "statuses": Loan.Status.choices, "title": "Loan Portfolio"})
+    return render(request, "vsla/loan_list.html", {"loans": qs[:250], "q": q, "selected_status": status, "statuses": Loan.Status.choices, "title": "Loan Register"})
 
 
 @vsla_access_required
@@ -459,84 +476,29 @@ def loan_create(request):
     form = LoanForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         obj = form.save(commit=False)
-        obj.submitted_by = request.user
         obj.save()
-        messages.success(request, f"Loan application {obj.loan_no} saved as draft.")
+        messages.success(request, f"Loan {obj.loan_no} recorded successfully.")
         return redirect("vsla:loan_detail", loan_no=obj.loan_no)
     return render(request, "vsla/form.html", {"form": form, "title": "New Loan Application", "eyebrow": "CREDIT MANAGEMENT", "cancel_url": "vsla:loans"})
 
 
 @vsla_access_required
 def loan_detail(request, loan_no):
-    loan = get_object_or_404(Loan.objects.select_related("group", "member"), loan_no=loan_no)
+    loan = _get_by_identifier(Loan.objects.select_related("group", "member"), loan_no, "loan_no")
     repayments = loan.repayments.filter(status=LedgerEntry.Status.POSTED).order_by("-transaction_date")
-    return render(request, "vsla/loan_detail.html", {"loan": loan, "repayments": repayments, "repayment_form": LoanRepaymentForm(), "title": loan.loan_no})
-
-
-@vsla_access_required
-@require_POST
-def loan_submit(request, loan_no):
-    loan = get_object_or_404(Loan, loan_no=loan_no)
-    if loan.status != Loan.Status.DRAFT:
-        messages.error(request, "Only draft loan applications can be submitted.")
-    else:
-        loan.status = Loan.Status.SUBMITTED
-        loan.save(update_fields=["status", "updated_at"])
-        messages.success(request, "Loan application submitted for review.")
-    return redirect("vsla:loan_detail", loan_no=loan_no)
-
-
-@vsla_access_required
-@require_POST
-def loan_decision(request, loan_no):
-    if not (request.user.has_perm("vsla.review_vsla_loan") or request.user.has_perm("vsla.approve_vsla_loan") or request.user.is_superuser or request.user.is_staff):
-        return HttpResponseForbidden("You do not have permission to review loans.")
-    loan = get_object_or_404(Loan, loan_no=loan_no)
-    decision = request.POST.get("decision")
-    comment = request.POST.get("comment", "").strip()
-    if decision in {"approve", "reject"} and loan.status != Loan.Status.SUBMITTED:
-        messages.error(request, "Only submitted loan applications can be reviewed.")
-    elif decision == "approve":
-        try:
-            amount = Decimal(request.POST.get("approved_amount") or loan.requested_amount)
-            if amount <= 0 or amount > loan.requested_amount:
-                raise ValueError
-        except (ValueError, ArithmeticError):
-            messages.error(request, "Enter a valid approved amount not exceeding the requested amount.")
-            return redirect("vsla:loan_detail", loan_no=loan_no)
-        loan.approved_amount = amount
-        loan.status = Loan.Status.APPROVED
-        loan.reviewed_by = request.user
-        loan.reviewed_at = timezone.now()
-        loan.decision_comment = comment
-        loan.save()
-        messages.success(request, "Loan approved. Record disbursement when funds are issued.")
-    elif decision == "reject":
-        loan.status = Loan.Status.REJECTED
-        loan.reviewed_by = request.user
-        loan.reviewed_at = timezone.now()
-        loan.decision_comment = comment
-        loan.save()
-        messages.success(request, "Loan application rejected.")
-    elif decision == "disburse":
-        if loan.status != Loan.Status.APPROVED:
-            messages.error(request, "Only approved loans can be disbursed.")
-        else:
-            loan.status = Loan.Status.DISBURSED
-            loan.disbursed_by = request.user
-            loan.disbursed_at = timezone.now()
-            loan.due_date = timezone.localdate() + timedelta(weeks=loan.duration_weeks)
-            loan.save()
-            messages.success(request, "Loan marked as disbursed.")
-    else:
-        messages.error(request, "Unknown loan decision.")
-    return redirect("vsla:loan_detail", loan_no=loan_no)
+    repayment_form = LoanRepaymentForm()
+    if loan.status == Loan.Status.ACTIVE:
+        repayment_form.fields["amount"].widget.attrs.update({
+            "max": f"{loan.outstanding_balance:.2f}",
+            "step": "0.01",
+        })
+    return render(request, "vsla/loan_detail.html", {"loan": loan, "repayments": repayments, "repayment_form": repayment_form, "title": loan.loan_no})
 
 
 @vsla_access_required
 @require_POST
 def repayment_create(request, loan_no):
-    loan = get_object_or_404(Loan, loan_no=loan_no)
+    loan = _get_by_identifier(Loan.objects.all(), loan_no, "loan_no")
     form = LoanRepaymentForm(request.POST)
     if form.is_valid():
         obj = form.save(commit=False)
@@ -556,20 +518,33 @@ def repayment_create(request, loan_no):
 
 @vsla_access_required
 def meeting_list(request):
-    meetings = VSLA_Meeting.objects.select_related("group", "recorded_by").all()
+    meetings = VSLA_Meeting.objects.select_related("group", "recorded_by", "recorded_by_member").all()
     return render(request, "vsla/meeting_list.html", {"meetings": meetings[:200], "title": "Group Meetings"})
 
 
 @vsla_access_required
 def meeting_create(request):
-    form = VSLA_MeetingForm(request.POST or None)
+    form = VSLA_MeetingForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         obj = form.save(commit=False)
         obj.recorded_by = request.user
+        obj.recorded_by_member = form.cleaned_data["recorded_by_member"]
         obj.save()
         messages.success(request, "Meeting recorded.")
         return redirect("vsla:meetings")
     return render(request, "vsla/form.html", {"form": form, "title": "Record Group Meeting", "eyebrow": "MEETING MANAGEMENT", "cancel_url": "vsla:meetings"})
+
+
+@vsla_access_required
+def meeting_minutes_download(request, meeting_id):
+    meeting = get_object_or_404(VSLA_Meeting, pk=meeting_id)
+    if not meeting.minutes_file:
+        raise Http404("This meeting has no uploaded minutes file.")
+    return FileResponse(
+        meeting.minutes_file.open("rb"),
+        as_attachment=True,
+        filename=f"{meeting.group.code}-{meeting.meeting_date:%Y-%m-%d}-minutes.pdf",
+    )
 
 
 @vsla_access_required

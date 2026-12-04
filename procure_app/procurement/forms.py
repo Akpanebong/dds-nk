@@ -191,7 +191,7 @@ class ProcurementPlanItemForm(StyledModelForm):
             if cleaned.get('est_unit_cost') in (None, ''):
                 cleaned['est_unit_cost'] = product.est_unit_cost
             if not cleaned.get('description'):
-                cleaned['description'] = product.name
+                cleaned['description'] = product.description or product.name
             if not cleaned.get('unit_measure'):
                 cleaned['unit_measure'] = product.get_unit_display()
         return cleaned

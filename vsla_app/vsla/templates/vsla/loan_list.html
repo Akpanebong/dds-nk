@@ -1,7 +1,794 @@
+
 {% extends 'vsla/base.html' %}
 {% load humanize %}
+
+{% block title %}Loan Register | VSLA{% endblock %}
+
 {% block vsla_content %}
-<div class="page-intro d-flex justify-content-between align-items-center flex-wrap gap-3"><div><h2 class="h3 fw-bold mb-1">Loan Portfolio</h2><p>Track applications, approvals, disbursements, repayments and outstanding exposure.</p></div><a class="btn btn-light" href="{% url 'vsla:loan_create' %}"><i class="bi bi-plus-lg me-1"></i> New application</a></div>
-<div class="panel"><form method="get" class="row g-2 mb-3"><div class="col-md-7"><input class="form-control" name="q" value="{{ q }}" placeholder="Search loan number or member"></div><div class="col-md-3"><select class="form-select" name="status"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div class="col-md-2 d-grid"><button class="btn btn-vsla">Filter</button></div></form>
-<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Loan / member</th><th>Group</th><th>Applied</th><th>Principal</th><th>Interest</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>{% for loan in loans %}<tr><td><a href="{% url 'vsla:loan_detail' loan.pk %}" class="fw-bold text-decoration-none">{{ loan.loan_no }}</a><small class="d-block text-muted">{{ loan.member.full_name }}</small></td><td>{{ loan.group.name }}</td><td>{{ loan.application_date|date:"d M Y" }}</td><td>UGX {{ loan.principal|floatformat:0|intcomma }}</td><td>{{ loan.interest_rate }}%</td><td>UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</td><td><span class="status-pill status-{{ loan.status }}">{{ loan.get_status_display }}</span></td></tr>{% empty %}<tr><td colspan="7" class="text-center text-muted py-5">No loan applications found.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="vsla-loan-register">
+
+    <!-- Page heading -->
+    <section class="loan-page-header mb-4">
+        <div class="loan-page-heading">
+            <div class="loan-heading-icon">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div>
+                <div class="loan-eyebrow">VSLA MANAGEMENT</div>
+                <h1>Loan Register</h1>
+                <p>Manage loan applications, monitor repayments and track outstanding balances.</p>
+            </div>
+        </div>
+
+        <a href="{% url 'vsla:loan_create' %}" class="btn btn-loan-primary">
+            <i class="bi bi-plus-lg"></i>
+            Record loan
+        </a>
+    </section>
+
+    <!-- Register panel -->
+    <section class="loan-panel">
+
+        <!-- Panel heading -->
+        <div class="loan-panel-header">
+            <div>
+                <h2>Loan applications</h2>
+                <p>Search and filter registered loans by member or processing status.</p>
+            </div>
+            <span class="loan-panel-icon">
+                <i class="bi bi-file-earmark-text"></i>
+            </span>
+        </div>
+
+        <!-- Search and filters -->
+        <form method="get" class="loan-filter-form">
+            <div class="filter-search">
+                <label for="loanSearch" class="filter-label">Search records</label>
+                <div class="search-input-wrap">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="search"
+                        id="loanSearch"
+                        class="form-control"
+                        name="q"
+                        value="{{ q }}"
+                        placeholder="Loan number or member name..."
+                    >
+                </div>
+            </div>
+
+            <div class="filter-status">
+                <label for="loanStatus" class="filter-label">Loan status</label>
+                <select id="loanStatus" class="form-select" name="status">
+                    <option value="">All statuses</option>
+                    {% for value, label in statuses %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <label class="filter-label d-none d-md-block">&nbsp;</label>
+                <button type="submit" class="btn btn-filter">
+                    <i class="bi bi-funnel"></i>
+                    Apply filters
+                </button>
+                {% if q or selected_status %}
+                    <a href="{% url 'vsla:loan_list' %}" class="btn btn-clear-filter" title="Clear filters">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- Results heading -->
+        <div class="loan-results-heading">
+            <div>
+                <span class="results-title">Registered loans</span>
+                <span class="results-description">Loan records and current balances</span>
+            </div>
+            <span class="results-indicator">
+                <i class="bi bi-list-ul"></i>
+                Loan register
+            </span>
+        </div>
+
+        <!-- Loan table -->
+        <div class="table-responsive">
+            <table class="table loan-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Loan / Member</th>
+                        <th>VSLA Group</th>
+                        <th>Application date</th>
+                        <th>Principal</th>
+                        <th>Interest rate</th>
+                        <th>Outstanding balance</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for loan in loans %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'vsla:loan_detail' loan.pk %}" class="loan-number">
+                                {{ loan.loan_no }}
+                            </a>
+                            <span class="loan-member">
+                                <i class="bi bi-person"></i>
+                                {{ loan.member.full_name }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="loan-group">
+                                <i class="bi bi-people"></i>
+                                {{ loan.group.name }}
+                            </span>
+                        </td>
+
+                        <td class="text-nowrap">
+                            <span class="date-value">
+                                {{ loan.application_date|date:"d M Y" }}
+                            </span>
+                        </td>
+
+                        <td class="text-nowrap">
+                            <span class="amount-currency">UGX</span>
+                            <strong class="amount-value">
+                                {{ loan.principal|floatformat:0|intcomma }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <span class="interest-value">{{ loan.interest_rate }}%</span>
+                        </td>
+
+                        <td class="text-nowrap">
+                            <span class="amount-currency">UGX</span>
+                            <strong class="outstanding-value">
+                                {{ loan.outstanding_balance|floatformat:0|intcomma }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <span class="status-pill status-{{ loan.status }}">
+                                {{ loan.get_status_display }}
+                            </span>
+                        </td>
+
+                        <td class="text-end">
+                            <a href="{% url 'vsla:loan_detail' loan.pk %}" class="loan-view-btn">
+                                View
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="8">
+                            <div class="loan-empty-state">
+                                <span class="empty-icon">
+                                    <i class="bi bi-cash-stack"></i>
+                                </span>
+                                <h3>No loan applications found</h3>
+                                <p>
+                                    {% if q or selected_status %}
+                                        No loans match your current search or filter criteria.
+                                    {% else %}
+                                        Loan applications recorded in the system will appear here.
+                                    {% endif %}
+                                </p>
+                                {% if q or selected_status %}
+                                    <a href="{% url 'vsla:loan_list' %}" class="btn btn-clear-empty">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                        Clear filters
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'vsla:loan_create' %}" class="btn btn-loan-primary">
+                                        <i class="bi bi-plus-lg"></i>
+                                        Record first loan
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Table footer -->
+        {% if loans %}
+        <div class="loan-table-footer">
+            <span>
+                <i class="bi bi-info-circle"></i>
+                Showing loan records matching your selected filters.
+            </span>
+        </div>
+        {% endif %}
+
+    </section>
+</div>
+
+<style>
+/* =========================================================
+   VSLA LOAN REGISTER — DDS-NK COLOUR SYSTEM
+   ========================================================= */
+
+.vsla-loan-register {
+    --loan-orange: #e85d04;
+    --loan-orange-dark: #ca4d00;
+    --loan-red: #b83220;
+    --loan-ink: #24343b;
+    --loan-muted: #697980;
+    --loan-border: #e5ebed;
+    --loan-soft: #fff5f0;
+    --loan-soft-orange: #fff0e6;
+    color: var(--loan-ink);
+    min-width: 0;
+}
+
+.vsla-loan-register *,
+.vsla-loan-register *::before,
+.vsla-loan-register *::after {
+    box-sizing: border-box;
+}
+
+/* Page header */
+.vsla-loan-register .loan-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding: 1.35rem 1.5rem;
+    border: 1px solid var(--loan-border);
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(36,52,59,.035);
+}
+
+.vsla-loan-register .loan-page-heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.vsla-loan-register .loan-heading-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 51px;
+    height: 51px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    color: var(--loan-orange);
+    background: var(--loan-soft-orange);
+    font-size: 1.4rem;
+}
+
+.vsla-loan-register .loan-eyebrow {
+    margin-bottom: .2rem;
+    color: var(--loan-orange-dark);
+    font-size: .65rem;
+    font-weight: 800;
+    letter-spacing: .09em;
+}
+
+.vsla-loan-register .loan-page-heading h1 {
+    margin: 0 0 .25rem;
+    color: var(--loan-ink);
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -.035em;
+}
+
+.vsla-loan-register .loan-page-heading p {
+    margin: 0;
+    color: var(--loan-muted);
+    font-size: .82rem;
+}
+
+.vsla-loan-register .btn-loan-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 41px;
+    padding: .65rem 1rem;
+    border: 1px solid var(--loan-orange);
+    border-radius: 8px;
+    color: #fff;
+    background: var(--loan-orange);
+    font-size: .82rem;
+    font-weight: 750;
+    text-decoration: none;
+    transition: all .2s ease;
+}
+
+.vsla-loan-register .btn-loan-primary:hover {
+    border-color: var(--loan-orange-dark);
+    color: #fff;
+    background: var(--loan-orange-dark);
+    transform: translateY(-1px);
+}
+
+/* Main panel */
+.vsla-loan-register .loan-panel {
+    overflow: hidden;
+    border: 1px solid var(--loan-border);
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 5px 22px rgba(36,52,59,.045);
+}
+
+.vsla-loan-register .loan-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.3rem 1.4rem;
+    border-bottom: 1px solid var(--loan-border);
+}
+
+.vsla-loan-register .loan-panel-header h2 {
+    margin: 0 0 .25rem;
+    color: var(--loan-ink);
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.vsla-loan-register .loan-panel-header p {
+    margin: 0;
+    color: var(--loan-muted);
+    font-size: .76rem;
+}
+
+.vsla-loan-register .loan-panel-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    color: var(--loan-red);
+    background: #fcebe8;
+    font-size: 1.1rem;
+}
+
+/* Filters */
+.vsla-loan-register .loan-filter-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: .85rem;
+    padding: 1.15rem 1.4rem;
+    border-bottom: 1px solid var(--loan-border);
+    background: #fcfdfd;
+}
+
+.vsla-loan-register .filter-search {
+    flex: 1 1 270px;
+    min-width: 0;
+}
+
+.vsla-loan-register .filter-status {
+    flex: 0 1 220px;
+    min-width: 180px;
+}
+
+.vsla-loan-register .filter-actions {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.vsla-loan-register .filter-label {
+    display: block;
+    margin-bottom: .4rem;
+    color: #66767c;
+    font-size: .7rem;
+    font-weight: 750;
+}
+
+.vsla-loan-register .search-input-wrap {
+    position: relative;
+}
+
+.vsla-loan-register .search-input-wrap > i {
+    position: absolute;
+    top: 50%;
+    left: .85rem;
+    z-index: 2;
+    color: #95a1a5;
+    transform: translateY(-50%);
+}
+
+.vsla-loan-register .search-input-wrap .form-control {
+    padding-left: 2.4rem;
+}
+
+.vsla-loan-register .loan-filter-form .form-control,
+.vsla-loan-register .loan-filter-form .form-select {
+    min-height: 40px;
+    border: 1px solid #dfe6e8;
+    border-radius: 7px;
+    color: var(--loan-ink);
+    background-color: #fff;
+    font-size: .8rem;
+    box-shadow: none;
+}
+
+.vsla-loan-register .loan-filter-form .form-control:focus,
+.vsla-loan-register .loan-filter-form .form-select:focus {
+    border-color: #eea77e;
+    box-shadow: 0 0 0 3px rgba(232,93,4,.09);
+}
+
+.vsla-loan-register .loan-filter-form .form-control::placeholder {
+    color: #a1abad;
+}
+
+.vsla-loan-register .btn-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-height: 40px;
+    padding: .55rem .9rem;
+    border-radius: 7px;
+    color: #fff;
+    background: var(--loan-red);
+    font-size: .78rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.vsla-loan-register .btn-filter:hover {
+    color: #fff;
+    background: #982a1b;
+}
+
+.vsla-loan-register .btn-clear-filter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #e5c7bd;
+    border-radius: 7px;
+    color: var(--loan-red);
+    background: #fff;
+}
+
+.vsla-loan-register .btn-clear-filter:hover {
+    color: #fff;
+    background: var(--loan-red);
+}
+
+/* Results heading */
+.vsla-loan-register .loan-results-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem .85rem;
+}
+
+.vsla-loan-register .results-title {
+    display: block;
+    color: var(--loan-ink);
+    font-size: .87rem;
+    font-weight: 800;
+}
+
+.vsla-loan-register .results-description {
+    display: block;
+    margin-top: .2rem;
+    color: var(--loan-muted);
+    font-size: .72rem;
+}
+
+.vsla-loan-register .results-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .38rem .6rem;
+    border-radius: 6px;
+    color: var(--loan-orange-dark);
+    background: var(--loan-soft);
+    font-size: .68rem;
+    font-weight: 750;
+}
+
+/* Table */
+.vsla-loan-register .loan-table {
+    min-width: 900px;
+    color: var(--loan-ink);
+    font-size: .79rem;
+}
+
+.vsla-loan-register .loan-table thead th {
+    padding: .8rem .85rem;
+    border-top: 1px solid var(--loan-border);
+    border-bottom: 1px solid var(--loan-border);
+    color: #75848a;
+    background: #fafbfb;
+    font-size: .65rem;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.vsla-loan-register .loan-table tbody td {
+    padding: .95rem .85rem;
+    border-bottom: 1px solid #edf0f1;
+    vertical-align: middle;
+}
+
+.vsla-loan-register .loan-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.vsla-loan-register .loan-table tbody tr {
+    transition: background .15s ease;
+}
+
+.vsla-loan-register .loan-table tbody tr:hover {
+    background: #fffaf7;
+}
+
+.vsla-loan-register .loan-number {
+    display: inline-block;
+    color: var(--loan-red);
+    font-size: .81rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.vsla-loan-register .loan-number:hover {
+    color: var(--loan-orange);
+    text-decoration: underline;
+}
+
+.vsla-loan-register .loan-member {
+    display: block;
+    margin-top: .3rem;
+    color: var(--loan-muted);
+    font-size: .72rem;
+}
+
+.vsla-loan-register .loan-member i {
+    margin-right: .2rem;
+    color: #a3afb2;
+}
+
+.vsla-loan-register .loan-group {
+    color: #56666c;
+    font-size: .76rem;
+    font-weight: 600;
+}
+
+.vsla-loan-register .loan-group i {
+    margin-right: .25rem;
+    color: #a0aaad;
+}
+
+.vsla-loan-register .date-value {
+    color: #5f7076;
+    font-size: .76rem;
+}
+
+.vsla-loan-register .amount-currency {
+    margin-right: .2rem;
+    color: #859398;
+    font-size: .66rem;
+    font-weight: 650;
+}
+
+.vsla-loan-register .amount-value {
+    color: var(--loan-ink);
+    font-weight: 750;
+}
+
+.vsla-loan-register .outstanding-value {
+    color: var(--loan-red);
+    font-weight: 800;
+}
+
+.vsla-loan-register .interest-value {
+    display: inline-block;
+    padding: .3rem .5rem;
+    border-radius: 5px;
+    color: #875c00;
+    background: #fff5df;
+    font-size: .72rem;
+    font-weight: 750;
+}
+
+.vsla-loan-register .loan-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: .43rem .65rem;
+    border: 1px solid #f0d5c6;
+    border-radius: 6px;
+    color: var(--loan-orange-dark);
+    background: #fff8f4;
+    font-size: .72rem;
+    font-weight: 750;
+    text-decoration: none;
+    transition: all .2s ease;
+}
+
+.vsla-loan-register .loan-view-btn:hover {
+    border-color: var(--loan-orange);
+    color: #fff;
+    background: var(--loan-orange);
+}
+
+/* Status indicators */
+.vsla-loan-register .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .32rem .58rem;
+    border-radius: 6px;
+    font-size: .68rem;
+    font-weight: 750;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.vsla-loan-register .status-active,
+.vsla-loan-register .status-posted,
+.vsla-loan-register .status-closed {
+    color: #a94600 !important;
+    background: #fff0e6;
+}
+
+.vsla-loan-register .status-forming {
+    color: #80520b !important;
+    background: #fff1dc;
+}
+
+.vsla-loan-register .status-pending,
+.vsla-loan-register .status-submitted {
+    color: #875c00 !important;
+    background: #fff5d9;
+}
+
+.vsla-loan-register .status-approved,
+.vsla-loan-register .status-completed,
+.vsla-loan-register .status-repaid {
+    color: #176b48 !important;
+    background: #e7f5ed;
+}
+
+.vsla-loan-register .status-rejected,
+.vsla-loan-register .status-inactive {
+    color: #a52b36 !important;
+    background: #fdebed;
+}
+
+/* Empty state */
+.vsla-loan-register .loan-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+.vsla-loan-register .empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 65px;
+    height: 65px;
+    margin-bottom: 1rem;
+    border-radius: 18px;
+    color: var(--loan-orange);
+    background: var(--loan-soft-orange);
+    font-size: 1.8rem;
+}
+
+.vsla-loan-register .loan-empty-state h3 {
+    margin-bottom: .4rem;
+    color: var(--loan-ink);
+    font-size: .95rem;
+    font-weight: 800;
+}
+
+.vsla-loan-register .loan-empty-state p {
+    max-width: 360px;
+    margin-bottom: 1rem;
+    color: var(--loan-muted);
+    font-size: .78rem;
+}
+
+.vsla-loan-register .btn-clear-empty {
+    border: 1px solid #f0d5c6;
+    border-radius: 7px;
+    color: var(--loan-orange-dark);
+    background: #fff8f4;
+    font-size: .77rem;
+    font-weight: 750;
+}
+
+/* Footer */
+.vsla-loan-register .loan-table-footer {
+    padding: .8rem 1.4rem;
+    border-top: 1px solid var(--loan-border);
+    color: var(--loan-muted);
+    background: #fcfdfd;
+    font-size: .7rem;
+}
+
+.vsla-loan-register .loan-table-footer i {
+    margin-right: .3rem;
+    color: var(--loan-orange);
+}
+
+/* Responsive */
+@media (max-width: 767.98px) {
+    .vsla-loan-register .loan-page-header {
+        align-items: flex-start;
+        padding: 1rem;
+    }
+
+    .vsla-loan-register .loan-page-heading {
+        align-items: flex-start;
+    }
+
+    .vsla-loan-register .loan-page-heading h1 {
+        font-size: 1.25rem;
+    }
+
+    .vsla-loan-register .loan-page-heading p {
+        font-size: .75rem;
+    }
+
+    .vsla-loan-register .loan-page-header > .btn {
+        width: 100%;
+    }
+
+    .vsla-loan-register .loan-panel-header,
+    .vsla-loan-register .loan-filter-form,
+    .vsla-loan-register .loan-results-heading {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .vsla-loan-register .filter-search,
+    .vsla-loan-register .filter-status {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .vsla-loan-register .filter-actions {
+        width: 100%;
+    }
+
+    .vsla-loan-register .btn-filter {
+        flex: 1;
+    }
+
+    .vsla-loan-register .loan-table {
+        min-width: 900px;
+    }
+}
+</style>
 {% endblock %}

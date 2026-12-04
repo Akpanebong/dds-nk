@@ -930,7 +930,8 @@
                 {% for item in items %}
                     <div class="rfqd-item">
                         <div class="rfqd-item-description">
-                            {{ item.description|default:"Unspecified item" }}
+                            {{ item.description|default:item.procurement_item.product.description|default:item.procurement_item.product.name|default:"Unspecified item" }}
+                            {% if item.procurement_item.product.description %}<small class="d-block text-muted fw-normal">Product specification: {{ item.procurement_item.product.description }}</small>{% endif %}
 
                             <span class="rfqd-item-quantity">
                                 <i class="bi bi-boxes me-1"></i>

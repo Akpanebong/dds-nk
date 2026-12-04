@@ -169,7 +169,8 @@ def req_plan_items(request, slug):
         'items': [
             {
                 'id': item.pk,
-                'description': item.description or item.product.name,
+                'description': item.description or item.product.description or item.product.name,
+                'product_description': item.product.description or '',
                 'product': item.product.name,
                 'qty': str(item.qty),
                 'unit_measure': item.unit_measure or item.product.get_unit_display(),
@@ -292,7 +293,7 @@ class RequisitionListView(ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        qs = Requisition.objects.select_related('procurement__project', 'issued_by').prefetch_related('items').order_by('-date', '-id')
+        qs = Requisition.objects.select_related('procurement__project', 'issued_by').prefetch_related('items__procurement_item__product').order_by('-date', '-id')
         if not self.request.user.is_superuser:
             user = self.request.user
             is_ed = user.groups.filter(Q(name__iexact='ED') | Q(name__iexact='Executive Director')).exists()
@@ -323,7 +324,7 @@ class RequisitionDetailView(DetailView):
     context_object_name = 'requisition'
 
     def get_queryset(self):
-        return Requisition.objects.select_related('procurement__project', 'issued_by', 'reviewed_by', 'checked_by', 'approved_by', 'rejected_by').prefetch_related('items')
+        return Requisition.objects.select_related('procurement__project', 'issued_by', 'reviewed_by', 'checked_by', 'approved_by', 'rejected_by').prefetch_related('items__procurement_item__product')
 
     def dispatch(self, request, *args, **kwargs):
         requisition = get_object_or_404(Requisition, slug=kwargs['slug'])

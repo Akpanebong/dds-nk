@@ -1,0 +1,480 @@
+
+{% extends 'module_base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} | DDS-NK{% endblock %}
+
+{% block module_brand %}
+    <i class="bi bi-bar-chart-line-fill"></i> MEAL
+{% endblock %}
+
+{% block nav %}
+    {% include 'participant/_nav.html' %}
+{% endblock %}
+
+{% block crumb %}
+    <span class="module-label meal-text">MEAL</span>
+    <h1>{{ title }}</h1>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/meal/participant_form.css' %}">
+{% endblock %}
+
+{% block content %}
+<style>
+
+/* =========================================================
+   DDS-NK MEAL - PARTICIPANT FORM
+   Orange-red design system
+   ========================================================= */
+
+.participant-form-page {
+    --pf-primary: #e85d04;
+    --pf-primary-dark: #b83220;
+    --pf-text: #24343b;
+    --pf-muted: #697980;
+    --pf-border: #e5ebed;
+    --pf-surface: #ffffff;
+
+    color: var(--pf-text);
+    min-width: 0;
+}
+
+/* Page heading */
+
+.participant-form-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.participant-form-page .page-eyebrow {
+    color: var(--pf-primary);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .11em;
+    margin-bottom: .4rem;
+}
+
+.participant-form-page .page-title {
+    color: #18343a;
+    font-size: clamp(1.35rem, 2vw, 1.8rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    margin-bottom: .6rem;
+}
+
+.participant-form-page .page-description {
+    color: var(--pf-muted);
+    font-size: .78rem;
+    line-height: 1.6;
+}
+
+.participant-form-page .page-description i {
+    color: var(--pf-primary);
+}
+
+.btn-form-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .65rem .9rem;
+    color: var(--pf-primary-dark);
+    background: #fff5f0;
+    border: 1px solid #f6c9b7;
+    border-radius: 9px;
+    font-size: .76rem;
+    font-weight: 750;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all .2s ease;
+}
+
+.btn-form-back:hover {
+    color: var(--pf-primary-dark);
+    background: #ffe7d9;
+}
+
+/* Main form panel */
+
+.participant-form-panel {
+    max-width: 1000px;
+    overflow: hidden;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
+    border-radius: 15px;
+    box-shadow: 0 4px 18px rgba(24, 50, 58, .04);
+}
+
+.form-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    background: linear-gradient(120deg, #fff8f4, #ffffff);
+    border-bottom: 1px solid var(--pf-border);
+}
+
+.form-header-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    color: var(--pf-primary);
+    background: #fff0e6;
+    border: 1px solid #f6c9b7;
+    border-radius: 12px;
+    font-size: 1.35rem;
+}
+
+.form-panel-title {
+    color: #20373d;
+    font-size: .95rem;
+    font-weight: 800;
+    margin-bottom: .3rem;
+}
+
+.form-panel-description {
+    color: var(--pf-muted);
+    font-size: .75rem;
+    line-height: 1.5;
+}
+
+.form-panel-body {
+    padding: 1.5rem;
+}
+
+/* Form labels */
+
+.participant-form-page .form-label {
+    display: block;
+    color: #344a50;
+    font-size: .77rem;
+    font-weight: 750;
+    margin-bottom: .5rem;
+}
+
+.required-mark {
+    color: #c0392b;
+    margin-left: 2px;
+}
+
+/* Form controls */
+
+.participant-form-page .participant-field input:not([type="checkbox"]):not([type="radio"]),
+.participant-form-page .participant-field select,
+.participant-form-page .participant-field textarea {
+    display: block;
+    width: 100%;
+    min-height: 43px;
+    padding: .65rem .8rem;
+    color: var(--pf-text);
+    background-color: #fff;
+    border: 1px solid #dce4e7;
+    border-radius: 8px;
+    font-size: .8rem;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.participant-form-page .participant-field textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.participant-form-page .participant-field input:focus,
+.participant-form-page .participant-field select:focus,
+.participant-form-page .participant-field textarea:focus {
+    outline: none;
+    border-color: var(--pf-primary);
+    box-shadow: 0 0 0 3px rgba(232, 93, 4, .11);
+}
+
+.participant-form-page .participant-field input::placeholder,
+.participant-form-page .participant-field textarea::placeholder {
+    color: #a2afb4;
+}
+
+/* Checkbox and radio controls */
+
+.participant-form-page .participant-field input[type="checkbox"],
+.participant-form-page .participant-field input[type="radio"] {
+    accent-color: var(--pf-primary);
+}
+
+.participant-form-page .participant-field input[type="checkbox"],
+.participant-form-page .participant-field input[type="radio"] {
+    margin-right: .4rem;
+}
+
+/* Help text */
+
+.form-field-help {
+    margin-top: .4rem;
+    color: var(--pf-muted);
+    font-size: .69rem;
+    line-height: 1.5;
+}
+
+.form-field-help i {
+    color: var(--pf-primary);
+}
+
+/* Validation */
+
+.form-field-errors,
+.form-error-summary {
+    margin-top: .4rem;
+    color: #b42318;
+    font-size: .72rem;
+    line-height: 1.6;
+}
+
+.form-error-summary {
+    padding: .85rem 1rem;
+    margin: 0 0 1.25rem;
+    background: #fff3f1;
+    border: 1px solid #f2c5bd;
+    border-radius: 8px;
+}
+
+.participant-form-page .participant-field .is-invalid {
+    border-color: #dc3545;
+}
+
+/* Footer and actions */
+
+.form-panel-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.15rem 1.5rem;
+    background: #fcfdfd;
+    border-top: 1px solid var(--pf-border);
+}
+
+.form-footer-note {
+    color: var(--pf-muted);
+    font-size: .71rem;
+}
+
+.form-footer-note i {
+    color: #39835a;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+}
+
+.btn-form-save,
+.btn-form-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 41px;
+    padding: .65rem 1rem;
+    border-radius: 9px;
+    font-size: .76rem;
+    font-weight: 750;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.btn-form-save {
+    color: #fff;
+    background: var(--pf-primary);
+    border: 1px solid var(--pf-primary);
+    box-shadow: 0 3px 8px rgba(232, 93, 4, .15);
+}
+
+.btn-form-save:hover {
+    color: #fff;
+    background: var(--pf-primary-dark);
+    border-color: var(--pf-primary-dark);
+    transform: translateY(-1px);
+}
+
+.btn-form-cancel {
+    color: #53666d;
+    background: #fff;
+    border: 1px solid var(--pf-border);
+}
+
+.btn-form-cancel:hover {
+    color: #344a50;
+    background: #f5f7f8;
+}
+
+/* Responsive */
+
+@media (max-width: 767.98px) {
+    .participant-form-heading {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .form-panel-header {
+        padding: 1rem;
+    }
+
+    .form-panel-body {
+        padding: 1rem;
+    }
+
+    .form-panel-footer {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    .form-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .form-actions > * {
+        width: 100%;
+    }
+}
+
+</style>
+<div class="container-fluid px-0 participant-form-page">
+
+    <!-- Page heading -->
+    <div class="participant-form-heading">
+        <div>
+            <div class="page-eyebrow">MEAL MANAGEMENT</div>
+
+            <h2 class="page-title">{{ title }}</h2>
+
+            <p class="page-description mb-0">
+                <i class="bi bi-info-circle me-1"></i>
+                {% if subtitle %}{{ subtitle }}{% else %}Capture a complete participant profile for programme follow-up, monitoring and attendance.{% endif %}
+            </p>
+        </div>
+
+        <a href="{% url 'participant:list' %}" class="btn-form-back">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to participants
+        </a>
+    </div>
+
+    <!-- Form panel -->
+    <div class="participant-form-panel">
+
+        <div class="form-panel-header">
+            <div class="form-header-icon">
+                <i class="bi bi-person-vcard"></i>
+            </div>
+
+            <div>
+                <h5 class="form-panel-title">{% if 'Knowledge test' in title %}Pre/post knowledge assessment{% else %}Participant information{% endif %}</h5>
+                <p class="form-panel-description mb-0">
+                    Complete the relevant details below.
+                    Fields marked as required must be completed.
+                </p>
+            </div>
+        </div>
+
+        <form method="post" class="participant-form" novalidate>
+            {% csrf_token %}
+
+            <div class="form-panel-body">
+
+                {% if form.non_field_errors %}
+                    <div class="form-error-summary">
+                        <i class="bi bi-exclamation-circle-fill me-2"></i>
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="row g-4">
+
+                    {% for field in form %}
+                        <div class="
+                            {% if field.name == 'notes' or field.name == 'livelihood_source' %}
+                                col-12
+                            {% else %}
+                                col-12 col-md-6
+                            {% endif %}
+                            participant-field
+                        ">
+
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}
+                                {% if field.field.required %}
+                                    <span class="required-mark">*</span>
+                                {% endif %}
+                            </label>
+
+                            {{ field }}
+
+                            {% if field.help_text %}
+                                <div class="form-field-help">
+                                    <i class="bi bi-lightbulb me-1"></i>
+                                    {{ field.help_text }}
+                                </div>
+                            {% endif %}
+
+                            {% if field.errors %}
+                                <div class="form-field-errors">
+                                    {% for error in field.errors %}
+                                        <div>
+                                            <i class="bi bi-exclamation-circle me-1"></i>
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            <!-- Form actions -->
+            <div class="form-panel-footer">
+
+                <div class="form-footer-note">
+                    <i class="bi bi-shield-check me-1"></i>
+                    Ensure participant information is accurate.
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-form-save">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        {% if 'Knowledge test' in title %}Save knowledge assessment{% else %}Save participant{% endif %}
+                    </button>
+
+                    {% if cancel_args %}
+                        <a href="{% url cancel_url cancel_args.0 %}"
+                           class="btn-form-cancel">
+                            Cancel
+                        </a>
+                    {% else %}
+                        <a href="{% url cancel_url %}"
+                           class="btn-form-cancel">
+                            Cancel
+                        </a>
+                    {% endif %}
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+{% endblock %}

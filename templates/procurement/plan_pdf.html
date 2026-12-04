@@ -674,6 +674,7 @@
 
                     <td class="product">
                         {{ item.product.name|default:"ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â" }}
+                        {% if item.product.description %}<br/><small>{{ item.product.description }}</small>{% endif %}
                     </td>
 
                     <td>

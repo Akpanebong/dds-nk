@@ -345,6 +345,20 @@
                                     </a>
 
                                     {% if manage_access.meal %}
+                                        <a href="{% url 'participant:activity_participants' a.pk %}"
+                                           class="btn btn-sm btn-outline-success"
+                                           title="Link participants">
+                                            <i class="bi bi-people"></i>
+                                        </a>
+                                    {% endif %}
+
+                                    <a href="{% url 'participant:activity_attendance' a.pk %}"
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Take attendance">
+                                        <i class="bi bi-check2-square"></i>
+                                    </a>
+
+                                    {% if manage_access.meal %}
 
                                         <a href="{% url 'meal:activity_update' a.pk %}"
                                            class="btn btn-sm btn-outline-secondary"

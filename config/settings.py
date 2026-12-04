@@ -102,6 +102,7 @@ INSTALLED_APPS = [
     "hr_app.HRapp.apps.HrappConfig",
     "hr_app.appraisals.apps.AppraisalsConfig",
     "meal_app.meal.apps.MealConfig",
+    "meal_app.participant.apps.ParticipantConfig",
     "procure_app.procurement.apps.ProcurementConfig",
     "vsla_app.vsla.apps.VslaConfig",
 ]

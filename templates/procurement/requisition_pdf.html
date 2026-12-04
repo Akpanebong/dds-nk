@@ -82,7 +82,7 @@
             {% for item in requisition.items.all %}
                 <tr>
                     <td>{{ forloop.counter }}</td>
-                    <td>{{ item.description }}</td>
+                    <td>{{ item.description|default:item.procurement_item.product.description|default:item.procurement_item.product.name|default:'Unspecified item' }}{% if item.procurement_item.product.description %}<br/><small>Product specification: {{ item.procurement_item.product.description }}</small>{% endif %}</td>
                     <td>{{ item.unit_measure|default:'-' }}</td>
                     <td class="num">{{ item.qty|floatformat:2 }}</td>
                     <td class="num">UGX {{ item.unit_price|floatformat:2|intcomma }}</td>

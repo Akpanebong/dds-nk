@@ -760,6 +760,7 @@
                     <tr>
                         <th scope="col">Purchase order</th>
                         <th scope="col">Supplier</th>
+                        <th scope="col">Items / specifications</th>
                         <th scope="col">Sourcing reference</th>
                         <th scope="col">Issue date</th>
                         <th scope="col" class="text-end">Award amount</th>
@@ -793,6 +794,13 @@
                                 <span class="supplier-name">
                                     {{ order.supplier.name|default:"—" }}
                                 </span>
+                            </td>
+
+                            <td>
+                                {% for line in order.requisition.items.all|slice:":3" %}
+                                    <div class="small fw-semibold">{{ line.description|default:line.procurement_item.product.description|default:line.procurement_item.product.name|default:"Unspecified item" }}</div>
+                                    {% if line.procurement_item.product.description %}<div class="secondary-text">{{ line.procurement_item.product.description|truncatechars:100 }}</div>{% endif %}
+                                {% empty %}<span class="secondary-text">No items recorded</span>{% endfor %}
                             </td>
 
                             <td>
@@ -837,7 +845,7 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <div class="empty-state">
                                     <div class="empty-icon">
                                         <i class="bi bi-receipt"></i>
@@ -858,7 +866,7 @@
                     {% endfor %}
 
                     <tr id="poNoResults" class="visually-filtered-empty">
-                        <td colspan="6">
+                        <td colspan="7">
                             <div class="empty-state">
                                 <div class="empty-icon">
                                     <i class="bi bi-search"></i>

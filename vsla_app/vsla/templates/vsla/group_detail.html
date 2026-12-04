@@ -1,36 +1,19 @@
+
 {% extends 'vsla/base.html' %}
 {% load humanize %}
 
 {% block title %}{{ group.name }} | VSLA{% endblock %}
 
 {% block vsla_content %}
-<style>
-    .vsla-page .status-active,
-    .vsla-page .status-approved,
-    .vsla-page .status-disbursed,
-    .vsla-page .status-posted,
-    .vsla-page .status-closed {
-        background: #fff4e9;
-        color: #a94600 !important;
-    }
-    .vsla-page .status-forming,
-    .vsla-page .status-submitted,
-    .vsla-page .status-draft {
-        background: #fff1dc;
-        color: #80520b !important;
-    }
-</style>
-<div class="vsla-page">
+<div class="vsla-group-page">
 
-    <!-- Group overview and actions -->
-    <section class="vsla-hero mb-4">
-        <div class="d-flex justify-content-between align-items-start
-                    flex-wrap gap-4">
-
-            <div class="flex-grow-1">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    <span class="vsla-code">
-                        <i class="bi bi-upc-scan me-1"></i>
+    <!-- Group overview -->
+    <section class="group-hero mb-4">
+        <div class="group-hero-content">
+            <div class="group-identity">
+                <div class="group-labels">
+                    <span class="group-code">
+                        <i class="bi bi-upc-scan"></i>
                         {{ group.code }}
                     </span>
                     <span class="status-pill status-{{ group.status }}">
@@ -38,274 +21,302 @@
                     </span>
                 </div>
 
-                <h2 class="h3 fw-bold mb-2">{{ group.name }}</h2>
+                <h1>{{ group.name }}</h1>
 
-                <div class="vsla-hero-meta">
-                    <i class="bi bi-geo-alt me-1"></i>
-                    {{ group.district|default:"Location not specified" }}
-                    {% if group.sub_county %}, {{ group.sub_county }}{% endif %}
-                    {% if group.parish_or_village %}, {{ group.parish_or_village }}{% endif %}
+                <div class="group-location">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <span>
+                        {{ group.district|default:"Location not specified" }}
+                        {% if group.sub_county %}, {{ group.sub_county }}{% endif %}
+                        {% if group.parish_or_village %}, {{ group.parish_or_village }}{% endif %}
+                    </span>
                 </div>
 
                 {% if group.project_name or group.donor_name %}
-                <div class="vsla-hero-meta mt-2">
-                    <i class="bi bi-folder2-open me-1"></i>
-                    {{ group.project_name|default:"Project not specified" }}
-                    {% if group.donor_name %}
-                        <span class="mx-1">·</span>{{ group.donor_name }}
-                    {% endif %}
+                <div class="group-project">
+                    <i class="bi bi-folder2-open"></i>
+                    <span>
+                        {{ group.project_name|default:"Project not specified" }}
+                        {% if group.donor_name %}
+                            <span class="project-divider">/</span>
+                            {{ group.donor_name }}
+                        {% endif %}
+                    </span>
                 </div>
                 {% endif %}
             </div>
 
-            <div class="vsla-actions d-flex flex-wrap gap-2">
-                <a href="{% url 'vsla:member_create' %}"
-                   class="btn btn-light">
-                    <i class="bi bi-person-plus me-1"></i>
+            <div class="group-actions">
+                <a href="{% url 'vsla:member_create' %}" class="btn btn-hero-primary">
+                    <i class="bi bi-person-plus"></i>
                     Add member
                 </a>
-
-                <a href="{% url 'vsla:savings_create' %}?group={{ group.pk }}"
-                   class="btn btn-outline-light">
-                    <i class="bi bi-wallet2 me-1"></i>
+                <a href="{% url 'vsla:savings_create' %}?group={{ group.pk }}" class="btn btn-hero-outline">
+                    <i class="bi bi-wallet2"></i>
                     Record savings
                 </a>
-
-                <a href="{% url 'vsla:loan_create' %}?group={{ group.pk }}"
-                   class="btn btn-outline-light">
-                    <i class="bi bi-cash-stack me-1"></i>
+                <a href="{% url 'vsla:loan_create' %}?group={{ group.pk }}" class="btn btn-hero-outline">
+                    <i class="bi bi-cash-stack"></i>
                     New loan
                 </a>
-
-                <a href="{% url 'vsla:social_fund_create' %}?group={{ group.pk }}"
-                   class="btn btn-outline-light">
-                    <i class="bi bi-heart me-1"></i>
+                <a href="{% url 'vsla:social_fund_create' %}?group={{ group.pk }}" class="btn btn-hero-outline">
+                    <i class="bi bi-heart"></i>
                     Social fund
                 </a>
+                <a href="{% url 'vsla:activity_create' %}?group={{ group.pk }}" class="btn btn-hero-outline">
+                    <i class="bi bi-calendar2-check"></i>
+                    Record activity
+                </a>
             </div>
+        </div>
+        <div class="hero-decoration hero-decoration-one"></div>
+        <div class="hero-decoration hero-decoration-two"></div>
+    </section>
+
+    <!-- Key performance indicators -->
+    <section class="metrics-grid mb-4">
+        <article class="metric-card">
+            <div class="metric-top">
+                <span class="metric-icon savings-icon">
+                    <i class="bi bi-wallet2"></i>
+                </span>
+                <span class="metric-caption">GROUP FINANCIALS</span>
+            </div>
+            <div class="metric-label">Group savings balance</div>
+            <div class="metric-value">
+                <span class="metric-currency">UGX</span>
+                {{ group_savings|floatformat:0|intcomma }}
+            </div>
+            <div class="metric-footer">
+                <i class="bi bi-arrow-up-right-circle"></i>
+                Recorded group savings
+            </div>
+        </article>
+
+        <article class="metric-card">
+            <div class="metric-top">
+                <span class="metric-icon members-icon">
+                    <i class="bi bi-people"></i>
+                </span>
+                <span class="metric-caption">GROUP MEMBERSHIP</span>
+            </div>
+            <div class="metric-label">Registered members</div>
+            <div class="metric-value">{{ members.count }}</div>
+            <div class="metric-footer">
+                <i class="bi bi-person-check"></i>
+                Members in this savings group
+            </div>
+        </article>
+
+        <article class="metric-card">
+            <div class="metric-top">
+                <span class="metric-icon shares-icon">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </span>
+                <span class="metric-caption">SAVINGS STRUCTURE</span>
+            </div>
+            <div class="metric-label">Weekly share value</div>
+            <div class="metric-value">
+                <span class="metric-currency">UGX</span>
+                {{ group.weekly_share_value|floatformat:0|intcomma }}
+            </div>
+            <div class="metric-footer">
+                <i class="bi bi-info-circle"></i>
+                Maximum {{ group.max_shares_per_week }} shares per week
+            </div>
+        </article>
+    </section>
+
+    <!-- Members and savings -->
+    <section class="content-grid mb-4">
+
+        <!-- Member registry -->
+        <article class="content-card">
+            <div class="section-header">
+                <div class="section-heading">
+                    <span class="section-icon members-section-icon">
+                        <i class="bi bi-people"></i>
+                    </span>
+                    <div>
+                        <h2>Member registry</h2>
+                        <p>Registered members and their current status</p>
+                    </div>
+                </div>
+                <span class="section-count">{{ members.count }}</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table vsla-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Phone</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in members %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'vsla:member_detail' member.member_no %}" class="record-link">
+                                    {{ member.full_name }}
+                                </a>
+                                <div class="record-reference">{{ member.member_no }}</div>
+                            </td>
+                            <td class="text-nowrap">
+                                {{ member.phone|default:"—" }}
+                            </td>
+                            <td>
+                                <span class="status-pill status-{{ member.status }}">
+                                    {{ member.get_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3">
+                                <div class="empty-state">
+                                    <i class="bi bi-people"></i>
+                                    <strong>No members registered</strong>
+                                    <span>Members added to this group will appear here.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <!-- Recent savings -->
+        <article class="content-card">
+            <div class="section-header">
+                <div class="section-heading">
+                    <span class="section-icon savings-section-icon">
+                        <i class="bi bi-arrow-left-right"></i>
+                    </span>
+                    <div>
+                        <h2>Recent savings</h2>
+                        <p>Latest recorded savings transactions</p>
+                    </div>
+                </div>
+                <span class="section-count">
+                    <i class="bi bi-clock-history"></i>
+                </span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table vsla-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Member</th>
+                            <th>Type</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td class="text-nowrap">
+                                {{ tx.transaction_date|date:"d M Y" }}
+                            </td>
+                            <td>{{ tx.member.full_name }}</td>
+                            <td>
+                                <span class="transaction-type">
+                                    {{ tx.get_transaction_type_display }}
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap amount-cell">
+                                {{ tx.amount|floatformat:0|intcomma }}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4">
+                                <div class="empty-state">
+                                    <i class="bi bi-wallet2"></i>
+                                    <strong>No savings recorded</strong>
+                                    <span>New savings transactions will appear here.</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <!-- Group activities -->
+    <section class="content-card mb-4">
+        <div class="section-header">
+            <div class="section-heading">
+                <span class="section-icon members-section-icon">
+                    <i class="bi bi-calendar2-check"></i>
+                </span>
+                <div>
+                    <h2>Group activities</h2>
+                    <p>Activities recorded for this group</p>
+                </div>
+            </div>
+            <a href="{% url 'vsla:activity_list' %}?group={{ group.pk }}" class="view-record-btn">View all <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="table-responsive">
+            <table class="table vsla-table align-middle mb-0">
+                <thead><tr><th>Activity</th><th>Dates</th><th>Facilitator</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for activity in activities %}
+                <tr>
+                    <td><strong>{{ activity.title }}</strong><div class="record-reference">{{ activity.get_activity_type_display }}</div></td>
+                    <td class="text-nowrap">{{ activity.start_date|date:"d M Y" }}{% if activity.end_date %} – {{ activity.end_date|date:"d M Y" }}{% endif %}</td>
+                    <td>{{ activity.facilitator|default:"—" }}</td>
+                    <td><span class="status-pill status-{{ activity.status }}">{{ activity.get_status_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4"><div class="empty-state"><i class="bi bi-calendar2-check"></i><strong>No activities recorded</strong><span>Activities recorded for this group will appear here.</span></div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
         </div>
     </section>
 
-    <!-- Key metrics -->
-    <div class="row g-3 mb-4">
-
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="vsla-metric h-100">
-                <div class="d-flex justify-content-between gap-3">
-                    <div>
-                        <div class="vsla-metric-label">
-                            Group savings balance
-                        </div>
-                        <div class="vsla-metric-value mt-2">
-                            <span class="vsla-currency">UGX</span>
-                            {{ group_savings|floatformat:0|intcomma }}
-                        </div>
-                    </div>
-                    <span class="vsla-metric-icon">
-                        <i class="bi bi-wallet2"></i>
-                    </span>
-                </div>
-                <div class="small text-muted mt-3">
-                    Recorded group savings
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="vsla-metric h-100">
-                <div class="d-flex justify-content-between gap-3">
-                    <div>
-                        <div class="vsla-metric-label">
-                            Registered members
-                        </div>
-                        <div class="vsla-metric-value mt-2">
-                            {{ members.count }}
-                        </div>
-                    </div>
-                    <span class="vsla-metric-icon">
-                        <i class="bi bi-people"></i>
-                    </span>
-                </div>
-                <div class="small text-muted mt-3">
-                    Members in this savings group
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-4">
-            <div class="vsla-metric h-100">
-                <div class="d-flex justify-content-between gap-3">
-                    <div>
-                        <div class="vsla-metric-label">
-                            Weekly share value
-                        </div>
-                        <div class="vsla-metric-value mt-2">
-                            <span class="vsla-currency">UGX</span>
-                            {{ group.weekly_share_value|floatformat:0|intcomma }}
-                        </div>
-                    </div>
-                    <span class="vsla-metric-icon">
-                        <i class="bi bi-graph-up-arrow"></i>
-                    </span>
-                </div>
-                <div class="small text-muted mt-3">
-                    Maximum {{ group.max_shares_per_week }} shares per week
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Member registry and savings -->
-    <div class="row g-3 mb-3">
-
-        <div class="col-12 col-xl-6">
-            <section class="vsla-panel h-100">
-                <div class="vsla-section-heading">
-                    <div>
-                        <h3 class="h5 fw-bold mb-1">Member registry</h3>
-                        <p class="small text-muted mb-0">
-                            Member records and current status.
-                        </p>
-                    </div>
-                    <span class="vsla-count">{{ members.count }}</span>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle vsla-table mb-0">
-                        <thead>
-                            <tr>
-                                <th scope="col">Member</th>
-                                <th scope="col">Phone</th>
-                                <th scope="col">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for member in members %}
-                            <tr>
-                                <td>
-                                    <a href="{% url 'vsla:member_detail' member.member_no %}"
-                                       class="vsla-group-name">
-                                        {{ member.full_name }}
-                                    </a>
-                                    <div class="small text-muted mt-1">
-                                        {{ member.member_no }}
-                                    </div>
-                                </td>
-                                <td class="text-nowrap">
-                                    {{ member.phone|default:"—" }}
-                                </td>
-                                <td>
-                                    <span class="status-pill status-{{ member.status }}">
-                                        {{ member.get_status_display }}
-                                    </span>
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="3" class="text-center py-5">
-                                    <i class="bi bi-people vsla-empty-icon"></i>
-                                    <p class="small text-muted mt-2 mb-0">
-                                        No members registered.
-                                    </p>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </div>
-
-        <div class="col-12 col-xl-6">
-            <section class="vsla-panel h-100">
-                <div class="vsla-section-heading">
-                    <div>
-                        <h3 class="h5 fw-bold mb-1">Recent savings</h3>
-                        <p class="small text-muted mb-0">
-                            Latest recorded savings transactions.
-                        </p>
-                    </div>
-                    <span class="vsla-heading-icon">
-                        <i class="bi bi-arrow-left-right"></i>
-                    </span>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle vsla-table mb-0">
-                        <thead>
-                            <tr>
-                                <th scope="col">Date</th>
-                                <th scope="col">Member</th>
-                                <th scope="col">Type</th>
-                                <th scope="col" class="text-end">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for tx in transactions %}
-                            <tr>
-                                <td class="text-nowrap">
-                                    {{ tx.transaction_date|date:"d M Y" }}
-                                </td>
-                                <td>{{ tx.member.full_name }}</td>
-                                <td>{{ tx.get_transaction_type_display }}</td>
-                                <td class="text-end text-nowrap fw-semibold">
-                                    {{ tx.amount|floatformat:0|intcomma }}
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="4" class="text-center py-5">
-                                    <i class="bi bi-wallet2 vsla-empty-icon"></i>
-                                    <p class="small text-muted mt-2 mb-0">
-                                        No savings recorded.
-                                    </p>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </div>
-
-    </div>
-
     <!-- Loan register -->
-    <section class="vsla-panel mt-3">
-        <div class="vsla-section-heading">
-            <div>
-                <h3 class="h5 fw-bold mb-1">Recent loans</h3>
-                <p class="small text-muted mb-0">
-                    Loan requests and their current processing status.
-                </p>
+    <section class="content-card loan-register">
+        <div class="section-header">
+            <div class="section-heading">
+                <span class="section-icon loans-section-icon">
+                    <i class="bi bi-cash-stack"></i>
+                </span>
+                <div>
+                    <h2>Recent loans</h2>
+                    <p>Loan requests and their current processing status</p>
+                </div>
             </div>
-            <span class="vsla-heading-icon">
-                <i class="bi bi-cash-stack"></i>
+            <span class="section-count">
+                <i class="bi bi-file-earmark-text"></i>
             </span>
         </div>
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle vsla-table mb-0">
+            <table class="table vsla-table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th scope="col">Loan number</th>
-                        <th scope="col">Member</th>
-                        <th scope="col">Requested amount</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="text-end">Action</th>
+                        <th>Loan number</th>
+                        <th>Member</th>
+                        <th>Requested amount</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for loan in loans %}
                     <tr>
-                        <td class="fw-semibold">
-                            {{ loan.loan_no }}
-                        </td>
+                        <td class="loan-reference">{{ loan.loan_no }}</td>
                         <td>{{ loan.member.full_name }}</td>
                         <td class="text-nowrap">
-                            <span class="small text-muted">UGX</span>
-                            {{ loan.requested_amount|floatformat:0|intcomma }}
+                            <span class="table-currency">UGX</span>
+                            <strong>{{ loan.requested_amount|floatformat:0|intcomma }}</strong>
                         </td>
                         <td>
                             <span class="status-pill status-{{ loan.status }}">
@@ -313,20 +324,20 @@
                             </span>
                         </td>
                         <td class="text-end">
-                            <a href="{% url 'vsla:loan_detail' loan.loan_no %}"
-                               class="btn btn-sm btn-outline-secondary text-nowrap">
+                            <a href="{% url 'vsla:loan_detail' loan.loan_no %}" class="view-record-btn">
                                 View loan
-                                <i class="bi bi-arrow-right ms-1"></i>
+                                <i class="bi bi-arrow-right"></i>
                             </a>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center py-5">
-                            <i class="bi bi-cash-stack vsla-empty-icon"></i>
-                            <p class="small text-muted mt-2 mb-0">
-                                No loan applications recorded.
-                            </p>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <i class="bi bi-cash-stack"></i>
+                                <strong>No loan applications recorded</strong>
+                                <span>Loan applications for this group will appear here.</span>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}
@@ -338,165 +349,598 @@
 </div>
 
 <style>
-    .vsla-page {
-        --vsla-accent: var(--vsla-primary, #087f7b);
-        --vsla-accent-dark: var(--vsla-primary-dark, #075c63);
-        min-width: 0;
+/* =========================================================
+   VSLA GROUP DETAIL — DDS-NK VISUAL SYSTEM
+   ========================================================= */
+
+.vsla-group-page {
+    --group-orange: #e85d04;
+    --group-orange-dark: #ca4d00;
+    --group-red: #b83220;
+    --group-ink: #24343b;
+    --group-muted: #697980;
+    --group-border: #e5ebed;
+    --group-surface: #ffffff;
+    --group-soft: #fff5f0;
+    --group-soft-orange: #fff0e6;
+    --group-shadow: 0 5px 22px rgba(36, 52, 59, .045);
+    color: var(--group-ink);
+    min-width: 0;
+}
+
+.vsla-group-page *,
+.vsla-group-page *::before,
+.vsla-group-page *::after {
+    box-sizing: border-box;
+}
+
+/* Hero */
+.vsla-group-page .group-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 1.75rem;
+    border-radius: 16px;
+    color: #fff;
+    background: linear-gradient(115deg, rgb(143 52 25 / 0.88) 0%, rgb(181 103 15 / 0.8) 52%, rgb(125 55 10 / 0.89) 100%);
+    box-shadow: 0 9px 26px rgba(184, 50, 32, .14);
+}
+
+.vsla-group-page .group-hero-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.75rem;
+}
+
+.vsla-group-page .group-labels {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .6rem;
+    margin-bottom: 1rem;
+}
+
+.vsla-group-page .group-code {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .42rem .75rem;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 7px;
+    background: rgba(255,255,255,.13);
+    font-size: .77rem;
+    font-weight: 750;
+    letter-spacing: .04em;
+}
+
+.vsla-group-page .group-hero h1 {
+    margin: 0 0 .8rem;
+    color: #fff;
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+}
+
+.vsla-group-page .group-location,
+.vsla-group-page .group-project {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    color: rgba(255,255,255,.88);
+    font-size: .87rem;
+    line-height: 1.6;
+}
+
+.vsla-group-page .group-location i,
+.vsla-group-page .group-project i {
+    margin-top: .15rem;
+}
+
+.vsla-group-page .group-project {
+    margin-top: .45rem;
+}
+
+.vsla-group-page .project-divider {
+    margin: 0 .35rem;
+    opacity: .7;
+}
+
+.vsla-group-page .group-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    max-width: 100%;
+}
+
+.vsla-group-page .group-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-height: 39px;
+    padding: .58rem .85rem;
+    border-radius: 8px;
+    font-size: .79rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: all .2s ease;
+}
+
+.vsla-group-page .btn-hero-primary {
+    border: 1px solid #fff;
+    color: var(--group-red);
+    background: #fff;
+}
+
+.vsla-group-page .btn-hero-primary:hover {
+    color: var(--group-red);
+    background: #fff5f0;
+    transform: translateY(-1px);
+}
+
+.vsla-group-page .btn-hero-outline {
+    border: 1px solid rgba(255,255,255,.4);
+    color: #fff;
+    background: rgba(255,255,255,.09);
+}
+
+.vsla-group-page .btn-hero-outline:hover {
+    border-color: #fff;
+    color: var(--group-red);
+    background: #fff;
+    transform: translateY(-1px);
+}
+
+.vsla-group-page .hero-decoration {
+    position: absolute;
+    z-index: 1;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.vsla-group-page .hero-decoration-one {
+    top: -100px;
+    right: 12%;
+    width: 260px;
+    height: 260px;
+}
+
+.vsla-group-page .hero-decoration-two {
+    right: -60px;
+    bottom: -170px;
+    width: 340px;
+    height: 340px;
+}
+
+/* Status pills */
+.vsla-group-page .status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .32rem .62rem;
+    border-radius: 6px;
+    font-size: .7rem;
+    font-weight: 750;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.vsla-group-page .status-active,
+.vsla-group-page .status-posted,
+.vsla-group-page .status-closed {
+    color: #a94600 !important;
+    background: #fff0e6;
+}
+
+.vsla-group-page .status-forming {
+    color: #80520b !important;
+    background: #fff1dc;
+}
+
+.vsla-group-page .status-pending,
+.vsla-group-page .status-submitted {
+    color: #875c00 !important;
+    background: #fff5d9;
+}
+
+.vsla-group-page .status-approved {
+    color: #176b48 !important;
+    background: #e7f5ed;
+}
+
+.vsla-group-page .status-rejected,
+.vsla-group-page .status-inactive {
+    color: #a52b36 !important;
+    background: #fdebed;
+}
+
+.vsla-group-page .status-completed,
+.vsla-group-page .status-repaid {
+    color: #176b48 !important;
+    background: #e7f5ed;
+}
+
+/* Metrics */
+.vsla-group-page .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.vsla-group-page .metric-card {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--group-border);
+    border-radius: 13px;
+    background: var(--group-surface);
+    box-shadow: var(--group-shadow);
+    transition: border-color .2s ease, transform .2s ease;
+}
+
+.vsla-group-page .metric-card:hover {
+    border-color: #f4c4a8;
+    transform: translateY(-2px);
+}
+
+.vsla-group-page .metric-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .7rem;
+    margin-bottom: 1.1rem;
+}
+
+.vsla-group-page .metric-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    font-size: 1.15rem;
+}
+
+.vsla-group-page .savings-icon {
+    color: var(--group-orange);
+    background: #fff0e6;
+}
+
+.vsla-group-page .members-icon {
+    color: #b83220;
+    background: #fcebe8;
+}
+
+.vsla-group-page .shares-icon {
+    color: #8b5b13;
+    background: #fff5df;
+}
+
+.vsla-group-page .metric-caption {
+    color: #98a3a7;
+    font-size: .63rem;
+    font-weight: 800;
+    letter-spacing: .075em;
+    text-align: right;
+}
+
+.vsla-group-page .metric-label {
+    margin-bottom: .35rem;
+    color: var(--group-muted);
+    font-size: .8rem;
+    font-weight: 650;
+}
+
+.vsla-group-page .metric-value {
+    overflow-wrap: anywhere;
+    color: var(--group-ink);
+    font-size: clamp(1.35rem, 2vw, 1.85rem);
+    font-weight: 800;
+    letter-spacing: -.045em;
+    line-height: 1.35;
+}
+
+.vsla-group-page .metric-currency {
+    margin-right: .15rem;
+    color: var(--group-muted);
+    font-size: .75rem;
+    font-weight: 750;
+    letter-spacing: 0;
+}
+
+.vsla-group-page .metric-footer {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .85rem;
+    padding-top: .75rem;
+    border-top: 1px solid #f0f2f3;
+    color: var(--group-muted);
+    font-size: .73rem;
+}
+
+.vsla-group-page .metric-footer i {
+    color: var(--group-orange);
+}
+
+/* Main content layout */
+.vsla-group-page .content-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.vsla-group-page .content-card {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--group-border);
+    border-radius: 13px;
+    background: var(--group-surface);
+    box-shadow: var(--group-shadow);
+}
+
+.vsla-group-page .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+}
+
+.vsla-group-page .section-heading {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    min-width: 0;
+}
+
+.vsla-group-page .section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 39px;
+    height: 39px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    font-size: 1.05rem;
+}
+
+.vsla-group-page .members-section-icon {
+    color: var(--group-red);
+    background: #fcebe8;
+}
+
+.vsla-group-page .savings-section-icon {
+    color: var(--group-orange);
+    background: #fff0e6;
+}
+
+.vsla-group-page .loans-section-icon {
+    color: #9b6217;
+    background: #fff5df;
+}
+
+.vsla-group-page .section-heading h2 {
+    margin: 0 0 .2rem;
+    color: var(--group-ink);
+    font-size: .98rem;
+    font-weight: 800;
+    letter-spacing: -.015em;
+}
+
+.vsla-group-page .section-heading p {
+    margin: 0;
+    color: var(--group-muted);
+    font-size: .74rem;
+}
+
+.vsla-group-page .section-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    min-height: 34px;
+    padding: .35rem .6rem;
+    border: 1px solid #f5e0d4;
+    border-radius: 8px;
+    color: var(--group-orange-dark);
+    background: var(--group-soft);
+    font-size: .78rem;
+    font-weight: 800;
+}
+
+/* Tables */
+.vsla-group-page .vsla-table {
+    width: 100%;
+    color: var(--group-ink);
+    font-size: .81rem;
+}
+
+.vsla-group-page .vsla-table thead th {
+    padding: .75rem .7rem;
+    border-bottom: 1px solid var(--group-border);
+    color: #77868b;
+    background: #fafbfb;
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.vsla-group-page .vsla-table tbody td {
+    padding: .85rem .7rem;
+    border-bottom: 1px solid #edf0f1;
+    vertical-align: middle;
+}
+
+.vsla-group-page .vsla-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.vsla-group-page .vsla-table tbody tr {
+    transition: background .15s ease;
+}
+
+.vsla-group-page .vsla-table tbody tr:hover {
+    background: #fffaf7;
+}
+
+.vsla-group-page .record-link {
+    color: var(--group-red);
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.vsla-group-page .record-link:hover {
+    color: var(--group-orange);
+    text-decoration: underline;
+}
+
+.vsla-group-page .record-reference {
+    margin-top: .2rem;
+    color: #96a1a5;
+    font-size: .7rem;
+}
+
+.vsla-group-page .transaction-type {
+    display: inline-block;
+    padding: .3rem .5rem;
+    border-radius: 5px;
+    color: #a94600;
+    background: #fff0e6;
+    font-size: .7rem;
+    font-weight: 700;
+}
+
+.vsla-group-page .amount-cell {
+    color: var(--group-ink);
+    font-weight: 800;
+}
+
+.vsla-group-page .loan-reference {
+    color: var(--group-red);
+    font-weight: 800;
+}
+
+.vsla-group-page .table-currency {
+    margin-right: .2rem;
+    color: var(--group-muted);
+    font-size: .69rem;
+    font-weight: 650;
+}
+
+.vsla-group-page .view-record-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .45rem .7rem;
+    border: 1px solid #f0d5c6;
+    border-radius: 7px;
+    color: var(--group-orange-dark);
+    background: #fff8f4;
+    font-size: .73rem;
+    font-weight: 750;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all .2s ease;
+}
+
+.vsla-group-page .view-record-btn:hover {
+    border-color: var(--group-orange);
+    color: #fff;
+    background: var(--group-orange);
+}
+
+/* Empty states */
+.vsla-group-page .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    min-height: 155px;
+    padding: 1.5rem 1rem;
+    text-align: center;
+}
+
+.vsla-group-page .empty-state > i {
+    margin-bottom: .3rem;
+    color: #e9a47f;
+    font-size: 1.9rem;
+}
+
+.vsla-group-page .empty-state strong {
+    color: var(--group-ink);
+    font-size: .83rem;
+    font-weight: 750;
+}
+
+.vsla-group-page .empty-state span {
+    color: var(--group-muted);
+    font-size: .74rem;
+}
+
+/* Responsive */
+@media (max-width: 1199.98px) {
+    .vsla-group-page .group-hero-content {
+        flex-direction: column;
     }
 
-    .vsla-hero {
-        padding: 1.5rem;
-        border-radius: 1rem;
-        color: #fff;
-        background: linear-gradient(
-            120deg,
-            var(--vsla-accent),
-            var(--vsla-accent-dark)
-        );
-        box-shadow: 0 8px 24px rgba(7, 92, 99, .12);
+    .vsla-group-page .group-actions {
+        width: 100%;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .vsla-group-page .group-hero {
+        padding: 1.25rem;
+        border-radius: 12px;
     }
 
-    .vsla-code {
-        padding: .45rem .75rem;
-        border: 1px solid rgba(255,255,255,.35);
-        border-radius: .5rem;
-        background: rgba(255,255,255,.13);
-        font-size: .8rem;
-        font-weight: 700;
+    .vsla-group-page .group-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .vsla-hero-meta {
-        color: rgba(255,255,255,.82);
-        font-size: .9rem;
+    .vsla-group-page .group-actions .btn {
+        width: 100%;
+        white-space: normal;
     }
 
-    .vsla-actions .btn {
-        font-size: .84rem;
-        font-weight: 650;
-        white-space: nowrap;
+    .vsla-group-page .metrics-grid,
+    .vsla-group-page .content-grid {
+        grid-template-columns: 1fr;
     }
 
-    .vsla-metric {
-        padding: 1.35rem;
-        border: 1px solid var(--bs-border-color, #e9ecef);
-        border-radius: 1rem;
-        background: var(--bs-body-bg, #fff);
-        box-shadow: 0 4px 20px rgba(24, 50, 58, .035);
+    .vsla-group-page .metric-card,
+    .vsla-group-page .content-card {
+        padding: 1rem;
     }
 
-    .vsla-metric-label {
-        color: var(--bs-secondary-color, #6c757d);
-        font-size: .8rem;
-        font-weight: 650;
+    .vsla-group-page .section-heading p {
+        font-size: .7rem;
     }
 
-    .vsla-metric-value {
-        font-size: clamp(1.35rem, 2vw, 1.8rem);
-        font-weight: 800;
-        line-height: 1.3;
-        overflow-wrap: anywhere;
+    .vsla-group-page .vsla-table {
+        min-width: 520px;
     }
 
-    .vsla-currency {
-        color: var(--bs-secondary-color, #6c757d);
-        font-size: .75rem;
-        font-weight: 650;
+    .vsla-group-page .loan-register .vsla-table {
+        min-width: 650px;
     }
+}
 
-    .vsla-metric-icon,
-    .vsla-heading-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        width: 44px;
-        height: 44px;
-        border-radius: .8rem;
-        color: var(--vsla-accent);
-        background: rgba(8,127,123,.10);
-        font-size: 1.2rem;
+@media (max-width: 380px) {
+    .vsla-group-page .group-actions {
+        grid-template-columns: 1fr;
     }
-
-    .vsla-panel {
-        padding: 1.35rem;
-        border: 1px solid var(--bs-border-color, #e9ecef);
-        border-radius: 1rem;
-        background: var(--bs-body-bg, #fff);
-        box-shadow: 0 4px 20px rgba(24, 50, 58, .035);
-    }
-
-    .vsla-section-heading {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .vsla-count {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 36px;
-        padding: .45rem .7rem;
-        border-radius: 2rem;
-        background: rgba(8,127,123,.09);
-        color: var(--vsla-accent-dark);
-        font-size: .8rem;
-        font-weight: 750;
-    }
-
-    .vsla-group-name {
-        color: var(--vsla-accent-dark);
-        font-weight: 700;
-        text-decoration: none;
-    }
-
-    .vsla-group-name:hover {
-        color: var(--vsla-accent);
-        text-decoration: underline;
-    }
-
-    .vsla-table thead th {
-        padding: .8rem .7rem;
-        color: var(--bs-secondary-color, #6c757d);
-        background: var(--bs-tertiary-bg, #f8f9fa);
-        border-bottom: 1px solid var(--bs-border-color, #dee2e6);
-        font-size: .69rem;
-        font-weight: 800;
-        letter-spacing: .035em;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
-
-    .vsla-table tbody td {
-        padding: .9rem .7rem;
-        border-bottom-color: var(--bs-border-color, #e9ecef);
-        font-size: .86rem;
-    }
-
-    .vsla-table tbody tr:last-child td {
-        border-bottom: 0;
-    }
-
-    .vsla-empty-icon {
-        color: var(--vsla-accent);
-        font-size: 2rem;
-    }
-
-    @media (max-width: 767.98px) {
-        .vsla-hero,
-        .vsla-panel {
-            padding: 1rem;
-        }
-
-        .vsla-actions {
-            width: 100%;
-        }
-
-        .vsla-actions .btn {
-            flex: 1 1 auto;
-        }
-    }
+}
 </style>
 {% endblock %}

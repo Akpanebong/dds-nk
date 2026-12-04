@@ -59,6 +59,42 @@ def leave_signer_conflict(*, requester, previous_signers):
     )
 
 
+def _leave_conflict_periods(*, employee):
+    """Return date ranges that staff should see as already requested."""
+    employee_id = getattr(employee, "pk", employee)
+    leave_periods = Leave.objects.filter(
+        employee__isnull=False,
+    ).exclude(status="Denied").exclude(employee_id=employee_id).values(
+        "start_date", "end_date"
+    )
+    schedule_periods = LeaveSchedule.objects.filter(
+        employee__isnull=False,
+    ).exclude(status="Cancelled").exclude(employee_id=employee_id).values(
+        "start_date", "end_date"
+    )
+
+    return [
+        {"start": row["start_date"].isoformat(), "end": row["end_date"].isoformat()}
+        for row in list(leave_periods) + list(schedule_periods)
+    ]
+
+
+def _has_leave_conflict(*, employee, start_date, end_date):
+    if not start_date or not end_date:
+        return False
+    # A scheduled plan is the same staff member's annual leave baseline. It
+    # must not conflict with that staff member's later application. Only
+    # records belonging to another staff member are a clash.
+    employee_id = getattr(employee, "pk", employee)
+    return Leave.objects.filter(
+        start_date__lte=end_date,
+        end_date__gte=start_date,
+    ).exclude(status="Denied").exclude(employee_id=employee_id).exists() or LeaveSchedule.objects.filter(
+        start_date__lte=end_date,
+        end_date__gte=start_date,
+    ).exclude(status="Cancelled").exclude(employee_id=employee_id).exists()
+
+
 def _notify_leave_recipients(*, request, leave, recipients, title, message, category):
     """Create an in-app leave notification and attempt email delivery."""
     recipients = list(dict.fromkeys(user for user in recipients if user))
@@ -712,12 +748,28 @@ def schedule_leave(request):
         if form.is_valid():
             schedule = form.save(commit=False)
             schedule.employee = request.user
+            date_conflict = _has_leave_conflict(
+                employee=request.user,
+                start_date=schedule.start_date,
+                end_date=schedule.end_date,
+            )
             schedule.save()
+            if date_conflict:
+                messages.warning(
+                    request,
+                    "The selected date is already requested by another staff member. "
+                    "Please choose a different date; this schedule was still submitted "
+                    "for supervisor and HR review.",
+                )
             messages.success(request, "Your annual leave plan has been scheduled for HR review.")
             return redirect("hr:leave_list")
     else:
         form = LeaveScheduleForm(initial={"year": date.today().year})
-    return render(request, "hr/leave_schedule.html", {"form": form, "year": date.today().year})
+    return render(request, "hr/leave_schedule.html", {
+        "form": form,
+        "year": date.today().year,
+        "leave_conflict_periods": _leave_conflict_periods(employee=request.user),
+    })
 
 
 @login_required(login_url='login')
@@ -799,8 +851,20 @@ def apply_leave(request):
             leave = form.save(commit=False)
             leave.employee = request.user
             leave.supervisor = supervisor
+            date_conflict = _has_leave_conflict(
+                employee=request.user,
+                start_date=leave.start_date,
+                end_date=leave.end_date,
+            )
 
             leave.save()
+            if date_conflict:
+                messages.warning(
+                    request,
+                    "The selected leave date is already requested by another staff member. "
+                    "Please choose a different date; your application was still submitted "
+                    "for supervisor and HR decision.",
+                )
             notify(request=request, users=supervisor.user, title=f"{leave.leave_type} Leave Application",
                    message=(f"Dear {supervisor},\n\n "
                             f"A leave application has been submitted by {leave.employee}. \n\n "
@@ -852,6 +916,7 @@ def apply_leave(request):
         "selected_taken_days": int((selected_meta or {}).get("taken_days", 0) or 0),
         "selected_remaining_days": int((selected_meta or {}).get("remaining_days", 0) or 0),
         "leave_type_meta": leave_type_meta,
+        "leave_conflict_periods": _leave_conflict_periods(employee=request.user),
     })
 
 

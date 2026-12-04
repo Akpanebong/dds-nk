@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator, FileExtensionValidator
 from django.db import models, transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -46,7 +46,7 @@ class VSLAGroup(TimeStampedModel):
 
     class Meta:
         ordering = ["name"]
-        permissions = [("access_vsla", "Can access VSLA management module"), ("approve_vsla_loan", "Can approve VSLA loans"), ("post_vsla_transactions", "Can post VSLA financial transactions")]
+        permissions = [("access_vsla", "Can access VSLA management module"), ("post_vsla_transactions", "Can post VSLA financial transactions")]
         indexes = [models.Index(fields=["status", "district"]), models.Index(fields=["project_name", "donor_name"])]
 
     def save(self, *args, **kwargs):
@@ -81,6 +81,12 @@ class VSLAMember(TimeStampedModel):
         EXITED = "exited", "Exited"
         DECEASED = "deceased", "Deceased"
 
+    class Position(models.TextChoices):
+        CHAIRPERSON = "chairperson", "Chairperson"
+        SECRETARY = "secretary", "Secretary"
+        MEMBER = "member", "Member"
+        OTHER = "other", "Other"
+
     group = models.ForeignKey(VSLAGroup, on_delete=models.PROTECT, related_name="members")
     member_no = models.CharField(max_length=40, unique=True, blank=True)
     first_name = models.CharField(max_length=100)
@@ -96,6 +102,8 @@ class VSLAMember(TimeStampedModel):
     joined_on = models.DateField(default=timezone.localdate)
     exit_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    position = models.CharField(max_length=20, choices=Position.choices, default=Position.MEMBER)
+    position_other = models.CharField(max_length=120, blank=True)
     next_of_kin = models.CharField(max_length=160, blank=True)
     next_of_kin_phone = models.CharField(max_length=40, blank=True)
     consent_for_data = models.BooleanField(default=False, help_text="Record informed consent for collection and use of personal data.")
@@ -111,12 +119,51 @@ class VSLAMember(TimeStampedModel):
             self.member_no = f"MEM-{timezone.localdate():%y%m}-{uuid4().hex[:7].upper()}"
         super().save(*args, **kwargs)
 
+    def clean(self):
+        super().clean()
+        if self.position == self.Position.OTHER and not self.position_other.strip():
+            raise ValidationError({"position_other": "Specify the member's position."})
+        if self.position != self.Position.OTHER:
+            self.position_other = ""
+
     @property
     def full_name(self):
         return f"{self.first_name} {self.last_name}".strip()
 
     def __str__(self):
         return f"{self.full_name} ({self.member_no})"
+
+
+
+class VSLAMemberGoal(TimeStampedModel):
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Planned"
+        IN_PROGRESS = "in_progress", "In progress"
+        ACHIEVED = "achieved", "Achieved"
+        PAUSED = "paused", "Paused"
+
+    member = models.ForeignKey(VSLAMember, on_delete=models.CASCADE, related_name="goals")
+    name = models.CharField(max_length=180)
+    target_amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    amount_used = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"), validators=[MinValueValidator(Decimal("0"))])
+    target_date = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PLANNED)
+    achievement_notes = models.TextField(blank=True, help_text="Record the achievement or improvement made with savings.")
+
+    class Meta:
+        ordering = ["status", "target_date", "-created_at"]
+        indexes = [models.Index(fields=["member", "status"])]
+
+    @property
+    def progress_percentage(self):
+        return min(100, int((self.amount_used / self.target_amount) * 100)) if self.target_amount else 0
+
+    @property
+    def remaining_amount(self):
+        return max(Decimal("0.00"), self.target_amount - self.amount_used)
+
+    def __str__(self):
+        return f"{self.member} — {self.name}"
 
 
 class LedgerEntry(TimeStampedModel):
@@ -180,11 +227,7 @@ class SavingsTransaction(LedgerEntry):
 
 class Loan(TimeStampedModel):
     class Status(models.TextChoices):
-        DRAFT = "draft", "Draft"
-        SUBMITTED = "submitted", "Pending review"
-        APPROVED = "approved", "Approved"
-        REJECTED = "rejected", "Rejected"
-        DISBURSED = "disbursed", "Disbursed"
+        ACTIVE = "active", "Active"
         CLOSED = "closed", "Repaid / closed"
         DEFAULTED = "defaulted", "Defaulted"
 
@@ -192,24 +235,16 @@ class Loan(TimeStampedModel):
     member = models.ForeignKey(VSLAMember, on_delete=models.PROTECT, related_name="loans")
     loan_no = models.CharField(max_length=40, unique=True, blank=True)
     requested_amount = models.DecimalField(max_digits=14, decimal_places=2, validators=[MinValueValidator(Decimal("1"))])
-    approved_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("1"))])
     interest_rate = models.DecimalField(max_digits=5, decimal_places=2, validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))])
     duration_weeks = models.PositiveSmallIntegerField(default=12, validators=[MinValueValidator(1), MaxValueValidator(104)])
     purpose = models.TextField()
     application_date = models.DateField(default=timezone.localdate)
     due_date = models.DateField(null=True, blank=True)
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
-    decision_comment = models.TextField(blank=True)
-    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="vsla_loans_submitted")
-    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="vsla_loans_reviewed")
-    reviewed_at = models.DateTimeField(null=True, blank=True)
-    disbursed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="vsla_loans_disbursed")
-    disbursed_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
     closed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-application_date", "-created_at"]
-        permissions = [("review_vsla_loan", "Can review VSLA loan applications")]
         indexes = [models.Index(fields=["group", "status"]), models.Index(fields=["member", "status"])]
 
     def save(self, *args, **kwargs):
@@ -223,7 +258,7 @@ class Loan(TimeStampedModel):
 
     @property
     def principal(self):
-        return self.approved_amount if self.approved_amount is not None else self.requested_amount
+        return self.requested_amount
 
     @property
     def interest_amount(self):
@@ -253,17 +288,20 @@ class LoanRepayment(LedgerEntry):
         indexes = [models.Index(fields=["loan", "transaction_date"])]
 
     def clean(self):
-        if self.loan_id and self.loan.status not in [Loan.Status.DISBURSED, Loan.Status.CLOSED]:
-            raise ValidationError("Repayments can only be recorded against a disbursed loan.")
+        if self.loan_id and self.loan.status not in [Loan.Status.ACTIVE, Loan.Status.CLOSED]:
+            raise ValidationError("Repayments can only be recorded against an active loan.")
         if self.loan_id and self.amount > self.loan.outstanding_balance:
-            raise ValidationError("Repayment exceeds the outstanding loan balance.")
+            raise ValidationError(
+                f"Repayment cannot exceed the outstanding loan balance of "
+                f"UGX {self.loan.outstanding_balance:,.2f}."
+            )
 
     def save(self, *args, **kwargs):
         self.full_clean()
         with transaction.atomic():
             super().save(*args, **kwargs)
             loan = Loan.objects.select_for_update().get(pk=self.loan_id)
-            if loan.outstanding_balance <= 0 and loan.status == Loan.Status.DISBURSED:
+            if loan.outstanding_balance <= 0 and loan.status == Loan.Status.ACTIVE:
                 loan.status = Loan.Status.CLOSED
                 loan.closed_at = timezone.now()
                 loan.save(update_fields=["status", "closed_at", "updated_at"])
@@ -279,10 +317,25 @@ class VSLA_Meeting(TimeStampedModel):
     meeting_date = models.DateField(default=timezone.localdate)
     meeting_number = models.PositiveIntegerField(null=True, blank=True)
     venue = models.CharField(max_length=200, blank=True)
+    # Kept for compatibility with older records; new meetings use minutes_file.
     agenda = models.TextField(blank=True)
     minutes = models.TextField(blank=True)
+    minutes_file = models.FileField(
+        upload_to="vsla/meeting_minutes/%Y/%m/",
+        blank=True,
+        null=True,
+        validators=[FileExtensionValidator(allowed_extensions=["pdf"])],
+        help_text="Upload the scanned meeting minutes containing the agenda (PDF only).",
+    )
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PLANNED)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="vsla_meetings_recorded")
+    recorded_by_member = models.ForeignKey(
+        VSLAMember,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="meetings_recorded_as_secretary",
+    )
 
     class Meta:
         ordering = ["-meeting_date"]
@@ -290,6 +343,51 @@ class VSLA_Meeting(TimeStampedModel):
 
     def __str__(self):
         return f"{self.group.name} — {self.meeting_date}"
+
+
+class GroupActivity(TimeStampedModel):
+    class ActivityType(models.TextChoices):
+        TRAINING = "training", "Training"
+        MEETING = "meeting", "Group meeting"
+        OUTREACH = "outreach", "Outreach / sensitisation"
+        LIVELIHOOD = "livelihood", "Livelihood activity"
+        FINANCIAL = "financial", "Financial literacy"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Planned"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    group = models.ForeignKey(VSLAGroup, on_delete=models.PROTECT, related_name="activities")
+    title = models.CharField(max_length=200)
+    activity_type = models.CharField(max_length=20, choices=ActivityType.choices, default=ActivityType.OTHER)
+    activity_type_other = models.CharField(max_length=120, blank=True)
+    start_date = models.DateField(default=timezone.localdate)
+    end_date = models.DateField(null=True, blank=True)
+    facilitator = models.CharField(max_length=180, blank=True)
+    venue = models.CharField(max_length=200, blank=True)
+    participants_count = models.PositiveIntegerField(null=True, blank=True)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PLANNED)
+    notes = models.TextField(blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="vsla_group_activities_recorded")
+
+    class Meta:
+        ordering = ["-start_date", "-created_at"]
+        indexes = [models.Index(fields=["group", "start_date"]), models.Index(fields=["status", "activity_type"])]
+
+    def clean(self):
+        super().clean()
+        if self.activity_type == self.ActivityType.OTHER and not self.activity_type_other.strip():
+            raise ValidationError({"activity_type_other": "Specify the activity type."})
+        if self.activity_type != self.ActivityType.OTHER:
+            self.activity_type_other = ""
+        if self.end_date and self.start_date and self.end_date < self.start_date:
+            raise ValidationError({"end_date": "The end date cannot be before the start date."})
+
+    def __str__(self):
+        return f"{self.group.name} — {self.title}"
 
 
 class MeetingAttendance(TimeStampedModel):

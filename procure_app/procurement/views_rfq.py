@@ -113,7 +113,7 @@ def create_rfq(request, requisition_slug):
 
 @procurement_required
 def rfq_list(request):
-    rfqs = RFQ.objects.select_related('req__procurement__project', 'created_by').prefetch_related('supplier').order_by('-created_at')
+    rfqs = RFQ.objects.select_related('req__procurement__project', 'created_by').prefetch_related('supplier', 'req__items__procurement_item__product').order_by('-created_at')
     search = request.GET.get('search', '').strip()
     status = request.GET.get('status', '').strip()
     if search:
@@ -130,7 +130,7 @@ def rfq_list(request):
 
 @procurement_required
 def rfq_detail(request, slug):
-    rfq = get_object_or_404(RFQ.objects.select_related('req__procurement__project').prefetch_related('supplier', 'send_logs__supplier', 'send_logs__purchase_orders', 'req__items'), slug=slug)
+    rfq = get_object_or_404(RFQ.objects.select_related('req__procurement__project').prefetch_related('supplier', 'send_logs__supplier', 'send_logs__purchase_orders', 'req__items__procurement_item__product'), slug=slug)
     logs = {log.supplier_id: log for log in rfq.send_logs.all()}
     supplier_rows = []
     for supplier in rfq.supplier.all():

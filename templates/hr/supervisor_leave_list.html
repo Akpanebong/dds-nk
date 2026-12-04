@@ -407,6 +407,11 @@
                                 <span class="leave-status status-{{ leave.status|default:'unknown'|slugify }}">
                                     {{ leave.get_status_display|default:leave.status|default:"Unknown" }}
                                 </span>
+                                {% if leave.has_date_conflict %}
+                                <span class="text-danger small d-block mt-1">
+                                    <i class="bi bi-flag-fill"></i> Date conflict
+                                </span>
+                                {% endif %}
                             </td>
 
                             <td class="text-end">

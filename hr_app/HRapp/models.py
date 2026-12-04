@@ -126,6 +126,73 @@ class Leave(models.Model):
             return int(self.working_days)
         return self.compute_working_days(self.start_date, self.end_date)
 
+    @property
+    def has_date_conflict(self):
+        """Whether another staff member has a non-denied overlapping leave."""
+        if not self.start_date or not self.end_date:
+            return False
+
+        leave_conflict = Leave.objects.filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(status="Denied").exclude(pk=self.pk)
+        if self.employee_id:
+            leave_conflict = leave_conflict.exclude(employee_id=self.employee_id)
+
+        if leave_conflict.exists():
+            return True
+
+        schedule_conflict = LeaveSchedule.objects.filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(status="Cancelled").exclude(employee_id=self.employee_id)
+        return schedule_conflict.exists()
+
+    @property
+    def conflict_details(self):
+        """Details used by HR's date-conflict review popup."""
+        if not self.start_date or not self.end_date:
+            return []
+
+        details = []
+        leaves = Leave.objects.select_related("employee__department").filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(status="Denied").exclude(pk=self.pk)
+        if self.employee_id:
+            leaves = leaves.exclude(employee_id=self.employee_id)
+
+        for other in leaves:
+            details.append({
+                "staff": other.employee.get_full_name() if other.employee else "Staff record unavailable",
+                "department": str(other.employee.department) if other.employee and other.employee.department else "Department not assigned",
+                "start": max(self.start_date, other.start_date),
+                "end": min(self.end_date, other.end_date),
+                "source": "Leave application",
+            })
+
+        schedules = LeaveSchedule.objects.select_related("employee__department").filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(status="Cancelled").exclude(employee_id=self.employee_id)
+        for other in schedules:
+            details.append({
+                "staff": other.employee.get_full_name() if other.employee else "Staff record unavailable",
+                "department": str(other.employee.department) if other.employee and other.employee.department else "Department not assigned",
+                "start": max(self.start_date, other.start_date),
+                "end": min(self.end_date, other.end_date),
+                "source": "Scheduled leave plan",
+            })
+        merged = {}
+        for detail in details:
+            key = (detail["staff"], detail["department"], detail["source"])
+            if key not in merged:
+                merged[key] = detail
+            else:
+                merged[key]["start"] = min(merged[key]["start"], detail["start"])
+                merged[key]["end"] = max(merged[key]["end"], detail["end"])
+        return list(merged.values())
+
     @staticmethod
     def _year_bounds(year: int):
         year = int(year)
@@ -391,6 +458,65 @@ class LeaveSchedule(models.Model):
             raise ValidationError("End date cannot be before start date.")
         if self.start_date.year != self.year or self.end_date.year != self.year:
             raise ValidationError("Both leave dates must fall within the selected plan year.")
+
+    @property
+    def has_date_conflict(self):
+        """Whether another staff member has an overlapping leave or plan."""
+        if not self.start_date or not self.end_date:
+            return False
+
+        schedule_conflict = LeaveSchedule.objects.filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(pk=self.pk).exclude(status="Cancelled").exclude(employee_id=self.employee_id)
+        if schedule_conflict.exists():
+            return True
+
+        return Leave.objects.filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(status="Denied").exclude(employee_id=self.employee_id).exists()
+
+    @property
+    def conflict_details(self):
+        if not self.start_date or not self.end_date:
+            return []
+
+        details = []
+        schedules = LeaveSchedule.objects.select_related("employee__department").filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(pk=self.pk).exclude(status="Cancelled").exclude(employee_id=self.employee_id)
+        for other in schedules:
+            details.append({
+                "staff": other.employee.get_full_name() if other.employee else "Staff record unavailable",
+                "department": str(other.employee.department) if other.employee and other.employee.department else "Department not assigned",
+                "start": max(self.start_date, other.start_date),
+                "end": min(self.end_date, other.end_date),
+                "source": "Scheduled leave plan",
+            })
+
+        leaves = Leave.objects.select_related("employee__department").filter(
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(status="Denied").exclude(employee_id=self.employee_id)
+        for other in leaves:
+            details.append({
+                "staff": other.employee.get_full_name() if other.employee else "Staff record unavailable",
+                "department": str(other.employee.department) if other.employee and other.employee.department else "Department not assigned",
+                "start": max(self.start_date, other.start_date),
+                "end": min(self.end_date, other.end_date),
+                "source": "Leave application",
+            })
+        merged = {}
+        for detail in details:
+            key = (detail["staff"], detail["department"], detail["source"])
+            if key not in merged:
+                merged[key] = detail
+            else:
+                merged[key]["start"] = min(merged[key]["start"], detail["start"])
+                merged[key]["end"] = max(merged[key]["end"], detail["end"])
+        return list(merged.values())
 
     def __str__(self):
         return f"{self.employee} | {self.year} | {self.start_date} → {self.end_date}"

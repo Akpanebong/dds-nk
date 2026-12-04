@@ -12,6 +12,9 @@
         .app-shell.sidebar-collapsed .content { padding-left: clamp(30px, 4vw, 72px); padding-right: clamp(30px, 4vw, 72px); }
         .app-shell.sidebar-collapsed .content .form-panel { max-width: none; }
         .app-shell.sidebar-collapsed .sidebar-section-label,
+        .app-shell.sidebar-collapsed .vsla-nav-label,
+        .app-shell.sidebar-collapsed .vsla-sidebar-foot,
+        .app-shell.sidebar-collapsed .vsla-brand > span:not(.vsla-brand-icon),
         .app-shell.sidebar-collapsed .sidebar nav a > span:not(.nav-group-icon),
         .app-shell.sidebar-collapsed .side-footer a > span,
         .app-shell.sidebar-collapsed .nav-group-toggle > span:not(.nav-group-icon),
@@ -21,6 +24,7 @@
         .app-shell.sidebar-collapsed .sidebar-dropdown > a,
         .app-shell.sidebar-collapsed .sidebar-action-label { display: none; }
         .app-shell.sidebar-collapsed .sidebar nav a,
+        .app-shell.sidebar-collapsed .vsla-nav a,
         .app-shell.sidebar-collapsed .side-footer a,
         .app-shell.sidebar-collapsed .nav-group-toggle,
         .app-shell.sidebar-collapsed .sidebar-dropdown summary { justify-content: center; gap: 0; }
@@ -84,6 +88,32 @@
                     <i class="bi bi-list-check"></i>
                     <span>Activities</span>
                 </a>
+
+                <div class="nav-group">
+                    <button
+                        type="button"
+                        class="nav-group-toggle {% if request.resolver_match.app_name == 'participant' %}active{% endif %}"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mealParticipantMenu"
+                        aria-expanded="{% if request.resolver_match.app_name == 'participant' %}true{% else %}false{% endif %}"
+                        aria-controls="mealParticipantMenu"
+                    >
+                        <span class="nav-group-icon"><i class="bi bi-people"></i></span>
+                        <span>Participants</span>
+                        <i class="bi bi-chevron-down nav-group-chevron ms-auto"></i>
+                    </button>
+                    <div id="mealParticipantMenu" class="collapse {% if request.resolver_match.app_name == 'participant' %}show{% endif %}">
+                        <a href="{% url 'participant:list' %}" class="nav-sub {% if request.resolver_match.url_name in 'list detail create update goal_create intervention_create progress_create' %}active{% endif %}">
+                            <i class="bi bi-person-lines-fill"></i><span>Participant register</span>
+                        </a>
+                        <a href="{% url 'meal:activities' %}" class="nav-sub {% if request.resolver_match.url_name in 'activities activity_create activity_update' %}active{% endif %}">
+                            <i class="bi bi-calendar-check"></i><span>Activity attendance</span>
+                        </a>
+                        <a href="{% url 'participant:list' %}" class="nav-sub {% if request.resolver_match.url_name in 'goal_create intervention_create progress_create' %}active{% endif %}">
+                            <i class="bi bi-graph-up-arrow"></i><span>Goals &amp; progress</span>
+                        </a>
+                    </div>
+                </div>
 
                 <a
                     href="{% url 'meal:records' %}"
@@ -308,5 +338,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 </script>
+
+{% block extra_js %}{% endblock %}
 
 {% endblock %}

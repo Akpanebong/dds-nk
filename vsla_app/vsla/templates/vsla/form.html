@@ -1,49 +1,724 @@
+
 {% extends 'vsla/base.html' %}
+
+{% block title %}{{ title }} | VSLA{% endblock %}
+
 {% block vsla_content %}
-<div class="page-intro"><div class="small fw-bold text-uppercase opacity-75">{{ eyebrow|default:"VSLA MANAGEMENT" }}</div><h2 class="h3 fw-bold mt-2 mb-0">{{ title }}</h2><p>Complete the details below. Required fields are marked by the form validation.</p></div>
-<div class="panel">
- <form method="post" novalidate>{% csrf_token %}
- {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
- <div class="row g-3">{% for field in form %}
- <div class="{% if field.name in 'notes purpose agenda minutes' %}col-12{% elif field.field.widget.input_type == 'checkbox' %}col-md-6 col-lg-4{% else %}col-md-6{% endif %}">
- {% if field.field.widget.input_type == 'checkbox' %}<div class="form-check border rounded-3 p-3 h-100"><div class="ms-4">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>{% if field.help_text %}<div class="small text-muted ms-4 mt-1">{{ field.help_text }}</div>{% endif %}</div>
- {% else %}<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="text-danger"> *</span>{% endif %}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% endif %}
- {% for error in field.errors %}<div class="small text-danger mt-1">{{ error }}</div>{% endfor %}
- </div>{% endfor %}</div>
- <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top"><a class="btn btn-light" href="{% url cancel_url %}">Cancel</a><button class="btn btn-vsla px-4" type="submit"><i class="bi bi-check2-circle me-1"></i> Save record</button></div>
- </form>
+<div class="vsla-form-page">
+
+    <!-- Page heading -->
+    <section class="form-page-header mb-4">
+        <div class="form-heading">
+            <div class="form-heading-icon">
+                <i class="bi bi-clipboard2-check"></i>
+            </div>
+            <div>
+                <div class="form-eyebrow">
+                    {{ eyebrow|default:"VSLA MANAGEMENT" }}
+                </div>
+                <h1>{{ title }}</h1>
+                <p>Complete the information below to save your record.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Form container -->
+    <section class="vsla-form-card">
+
+        <div class="form-card-header">
+            <div>
+                <h2>Record information</h2>
+                <p>Enter the required details in the fields provided.</p>
+            </div>
+            <span class="form-required-note">
+                <span class="required-star">*</span>
+                Required fields
+            </span>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="form-error-summary" role="alert">
+                <div class="error-summary-icon">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <div>
+                    <strong>Please review the following errors</strong>
+                    <div class="mt-1">{{ form.non_field_errors }}</div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Dynamic form fields -->
+            <div class="row g-3 vsla-form-fields">
+
+                {% for field in form %}
+                <div class="
+                    {% if field.name == 'notes' or field.name == 'purpose' or field.name == 'agenda' or field.name == 'minutes' or field.name == 'minutes_file' or field.name == 'position_other'cd %}
+                        col-12
+                    {% elif field.field.widget.input_type == 'checkbox' %}
+                        col-12 col-md-6 col-xl-4
+                    {% else %}
+                        col-12 col-md-6
+                    {% endif %}
+                    {% if field.name == 'position_other' %}
+                        position-other-field
+                    {% endif %}
+                    {% if field.name == 'activity_type_other' %}
+                        activity-type-other-field
+                    {% endif %}
+                ">
+
+                    {% if field.field.widget.input_type == 'checkbox' %}
+
+                    <div class="vsla-checkbox-card {% if field.errors %}field-has-error{% endif %}">
+                        <div class="form-check">
+                            {{ field }}
+                            <label class="form-check-label" for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                                {% if field.field.required %}
+                                    <span class="required-star">*</span>
+                                {% endif %}
+                            </label>
+                        </div>
+
+                        {% if field.help_text %}
+                        <div class="checkbox-help-text">
+                            {{ field.help_text }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% else %}
+
+                    <div class="vsla-field-group {% if field.errors %}field-has-error{% endif %}">
+                        <label class="vsla-field-label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                            {% if field.field.required %}
+                                <span class="required-star">*</span>
+                            {% endif %}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                        <div class="vsla-field-help">
+                            <i class="bi bi-info-circle"></i>
+                            {{ field.help_text }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% endif %}
+
+                    {% for error in field.errors %}
+                    <div class="field-error" role="alert">
+                        <i class="bi bi-exclamation-circle"></i>
+                        {{ error }}
+                    </div>
+                    {% endfor %}
+
+                </div>
+                {% endfor %}
+
+            </div>
+
+            <!-- Form actions -->
+            <div class="form-actions">
+                <div class="form-action-note">
+                    <i class="bi bi-shield-check"></i>
+                    Review your entries before saving.
+                </div>
+
+                <div class="form-action-buttons">
+                    <a class="btn btn-form-cancel"
+                       href="{% if cancel_url_kwargs %}{% url cancel_url member_no=cancel_url_kwargs.member_no %}{% else %}{% url cancel_url %}{% endif %}">
+                        <i class="bi bi-x-lg"></i>
+                        Cancel
+                    </a>
+
+                    <button class="btn btn-form-save" type="submit">
+                        <i class="bi bi-check2-circle"></i>
+                        Save record
+                    </button>
+                </div>
+            </div>
+
+        </form>
+    </section>
+
 </div>
+
+<style>
+/* =========================================================
+   VSLA REUSABLE FORM — DDS-NK COLOUR SYSTEM
+   ========================================================= */
+
+.vsla-form-page {
+    --form-orange: #e85d04;
+    --form-orange-dark: #ca4d00;
+    --form-red: #b83220;
+    --form-ink: #24343b;
+    --form-muted: #697980;
+    --form-border: #e5ebed;
+    --form-soft: #fff5f0;
+    --form-soft-orange: #fff0e6;
+
+    min-width: 0;
+    color: var(--form-ink);
+}
+
+.vsla-form-page *,
+.vsla-form-page *::before,
+.vsla-form-page *::after {
+    box-sizing: border-box;
+}
+
+/* Page heading */
+.vsla-form-page .form-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--form-border);
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(36,52,59,.035);
+}
+
+.vsla-form-page .form-heading {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.vsla-form-page .form-heading-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    color: var(--form-orange);
+    background: var(--form-soft-orange);
+    font-size: 1.4rem;
+}
+
+.vsla-form-page .form-eyebrow {
+    margin-bottom: .25rem;
+    color: var(--form-orange-dark);
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .085em;
+}
+
+.vsla-form-page .form-heading h1 {
+    margin: 0 0 .25rem;
+    color: var(--form-ink);
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -.035em;
+}
+
+.vsla-form-page .form-heading p {
+    margin: 0;
+    color: var(--form-muted);
+    font-size: .8rem;
+}
+
+/* Form card */
+.vsla-form-page .vsla-form-card {
+    overflow: hidden;
+    border: 1px solid var(--form-border);
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 5px 22px rgba(36,52,59,.045);
+}
+
+.vsla-form-page .form-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.3rem 1.5rem;
+    border-bottom: 1px solid var(--form-border);
+    background: #fcfdfd;
+}
+
+.vsla-form-page .form-card-header h2 {
+    margin: 0 0 .25rem;
+    color: var(--form-ink);
+    font-size: .98rem;
+    font-weight: 800;
+}
+
+.vsla-form-page .form-card-header p {
+    margin: 0;
+    color: var(--form-muted);
+    font-size: .75rem;
+}
+
+.vsla-form-page .form-required-note {
+    color: var(--form-muted);
+    font-size: .72rem;
+    font-weight: 650;
+}
+
+.vsla-form-page .required-star {
+    color: var(--form-red);
+    font-weight: 800;
+}
+
+/* Form body */
+.vsla-form-page .vsla-form-card form {
+    padding: 1.5rem;
+}
+
+.vsla-form-page .vsla-form-fields {
+    align-items: stretch;
+}
+
+/* Standard fields */
+.vsla-form-page .vsla-field-group {
+    height: 100%;
+}
+
+.vsla-form-page .vsla-field-label {
+    display: block;
+    margin-bottom: .45rem;
+    color: #42545b;
+    font-size: .76rem;
+    font-weight: 750;
+}
+
+.vsla-form-page .vsla-field-group input:not([type="checkbox"]),
+.vsla-form-page .vsla-field-group input:not([type="radio"]),
+.vsla-form-page .vsla-field-group select,
+.vsla-form-page .vsla-field-group textarea {
+    display: block;
+    width: 100%;
+    min-height: 41px;
+    padding: .6rem .75rem;
+    border: 1px solid #dfe6e8;
+    border-radius: 7px;
+    outline: none;
+    color: var(--form-ink);
+    background-color: #fff;
+    font-size: .81rem;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.vsla-form-page .vsla-field-group textarea {
+    min-height: 105px;
+    resize: vertical;
+}
+
+.vsla-form-page .vsla-field-group input[type="file"] {
+    min-height: auto;
+    padding: .45rem;
+    background: #fcfdfd;
+}
+
+.vsla-form-page .vsla-field-group input[type="file"]::file-selector-button {
+    margin-right: .7rem;
+    padding: .4rem .7rem;
+    border: 0;
+    border-radius: 5px;
+    color: var(--form-orange-dark);
+    background: var(--form-soft-orange);
+    font-size: .75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vsla-form-page .vsla-field-group input:focus,
+.vsla-form-page .vsla-field-group select:focus,
+.vsla-form-page .vsla-field-group textarea:focus {
+    border-color: #eea77e;
+    box-shadow: 0 0 0 3px rgba(232,93,4,.09);
+}
+
+.vsla-form-page .vsla-field-group input::placeholder,
+.vsla-form-page .vsla-field-group textarea::placeholder {
+    color: #a1abad;
+}
+
+.vsla-form-page .vsla-field-group select {
+    cursor: pointer;
+}
+
+.vsla-form-page .vsla-field-group select[multiple] {
+    min-height: 115px;
+}
+
+.vsla-form-page .vsla-field-help {
+    display: flex;
+    align-items: flex-start;
+    gap: .35rem;
+    margin-top: .4rem;
+    color: #819096;
+    font-size: .69rem;
+    line-height: 1.5;
+}
+
+.vsla-form-page .vsla-field-help i {
+    margin-top: .1rem;
+    color: var(--form-orange);
+}
+
+/* Checkbox cards */
+.vsla-form-page .vsla-checkbox-card {
+    height: 100%;
+    min-height: 65px;
+    padding: .95rem 1rem;
+    border: 1px solid var(--form-border);
+    border-radius: 9px;
+    background: #fcfdfd;
+    transition: border-color .2s ease, background .2s ease;
+}
+
+.vsla-form-page .vsla-checkbox-card:hover {
+    border-color: #f0c4aa;
+    background: #fffaf7;
+}
+
+.vsla-form-page .vsla-checkbox-card .form-check {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    min-height: auto;
+    margin: 0;
+    padding: 0;
+}
+
+.vsla-form-page .vsla-checkbox-card .form-check-input {
+    float: none;
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    margin: .12rem 0 0;
+    border: 1px solid #c9d3d6;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.vsla-form-page .vsla-checkbox-card .form-check-input:checked {
+    border-color: var(--form-orange);
+    background-color: var(--form-orange);
+}
+
+.vsla-form-page .vsla-checkbox-card .form-check-input:focus {
+    border-color: var(--form-orange);
+    box-shadow: 0 0 0 3px rgba(232,93,4,.12);
+}
+
+.vsla-form-page .vsla-checkbox-card .form-check-label {
+    color: #42545b;
+    font-size: .78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.vsla-form-page .checkbox-help-text {
+    margin: .5rem 0 0 1.55rem;
+    color: #819096;
+    font-size: .68rem;
+    line-height: 1.5;
+}
+
+/* Validation */
+.vsla-form-page .form-error-summary {
+    display: flex;
+    align-items: flex-start;
+    gap: .8rem;
+    margin: 1.25rem 1.5rem 0;
+    padding: 1rem;
+    border: 1px solid #f1c4c7;
+    border-radius: 9px;
+    color: #842029;
+    background: #fff3f3;
+    font-size: .78rem;
+}
+
+.vsla-form-page .error-summary-icon {
+    color: #b83220;
+    font-size: 1.15rem;
+}
+
+.vsla-form-page .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: .35rem;
+    margin-top: .4rem;
+    color: #b83220;
+    font-size: .7rem;
+    font-weight: 600;
+}
+
+.vsla-form-page .field-has-error input,
+.vsla-form-page .field-has-error select,
+.vsla-form-page .field-has-error textarea {
+    border-color: #d9534f !important;
+}
+
+.vsla-form-page .field-has-error .vsla-checkbox-card {
+    border-color: #d9534f;
+    background: #fff8f8;
+}
+
+/* Form actions */
+.vsla-form-page .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.6rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--form-border);
+}
+
+.vsla-form-page .form-action-note {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--form-muted);
+    font-size: .71rem;
+}
+
+.vsla-form-page .form-action-note i {
+    color: var(--form-orange);
+    font-size: .9rem;
+}
+
+.vsla-form-page .form-action-buttons {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.vsla-form-page .form-action-buttons .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-height: 40px;
+    padding: .6rem 1rem;
+    border-radius: 7px;
+    font-size: .78rem;
+    font-weight: 750;
+    transition: all .2s ease;
+}
+
+.vsla-form-page .btn-form-cancel {
+    border: 1px solid #dfe6e8;
+    color: #5d6d73;
+    background: #fff;
+    text-decoration: none;
+}
+
+.vsla-form-page .btn-form-cancel:hover {
+    border-color: #c6d0d3;
+    color: var(--form-ink);
+    background: #f8f9fa;
+}
+
+.vsla-form-page .btn-form-save {
+    border: 1px solid var(--form-orange);
+    color: #fff;
+    background: var(--form-orange);
+}
+
+.vsla-form-page .btn-form-save:hover {
+    border-color: var(--form-orange-dark);
+    color: #fff;
+    background: var(--form-orange-dark);
+    transform: translateY(-1px);
+}
+
+.vsla-form-page .btn-form-save:focus-visible,
+.vsla-form-page .btn-form-cancel:focus-visible {
+    outline: 3px solid rgba(232,93,4,.2);
+    outline-offset: 2px;
+}
+
+/* Conditional field */
+.vsla-form-page .position-other-field.d-none {
+    display: none !important;
+}
+
+/* Responsive */
+@media (max-width: 767.98px) {
+    .vsla-form-page .form-page-header {
+        padding: 1rem;
+    }
+
+    .vsla-form-page .form-heading {
+        align-items: flex-start;
+        gap: .75rem;
+    }
+
+    .vsla-form-page .form-heading-icon {
+        width: 43px;
+        height: 43px;
+        font-size: 1.2rem;
+    }
+
+    .vsla-form-page .form-heading h1 {
+        font-size: 1.2rem;
+    }
+
+    .vsla-form-page .form-heading p {
+        font-size: .74rem;
+    }
+
+    .vsla-form-page .form-card-header {
+        padding: 1rem;
+    }
+
+    .vsla-form-page .vsla-form-card form {
+        padding: 1rem;
+    }
+
+    .vsla-form-page .form-error-summary {
+        margin-right: 1rem;
+        margin-left: 1rem;
+    }
+
+    .vsla-form-page .form-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .vsla-form-page .form-action-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .vsla-form-page .form-action-buttons .btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 380px) {
+    .vsla-form-page .form-action-buttons {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
 {% endblock %}
+
+
 {% block scripts %}
 {{ block.super }}
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const group = document.getElementById('id_group');
     const member = document.getElementById('id_member');
-    if (!group || !member) return;
+    const secretary = document.getElementById('id_recorded_by_member');
+    const position = document.getElementById('id_position');
+    const positionOther = document.getElementById('id_position_other');
+    const activityType = document.getElementById('id_activity_type');
+    const activityTypeOther = document.getElementById('id_activity_type_other');
 
-    function syncMembers() {
+    if (!group && !position && !activityType) return;
+
+    /*
+     * Filter member options according to the selected group.
+     * Each member option must have a data-group-id attribute.
+     */
+    function syncSelect(select) {
+        if (!select || !group) return;
+
         const groupId = group.value;
-        Array.from(member.options).forEach(function (option) {
+        const matchingOptions = [];
+
+        Array.from(select.options).forEach(function (option) {
             if (!option.value) return;
+
             const matches = !groupId || option.dataset.groupId === groupId;
+
             option.hidden = !matches;
             option.disabled = !matches;
+            if (matches) matchingOptions.push(option);
         });
-        if (member.selectedOptions.length && member.selectedOptions[0].disabled) {
-            member.value = '';
+
+        if (select.selectedOptions.length &&
+            select.selectedOptions[0].disabled) {
+            select.value = '';
+        }
+
+        if (select === secretary && groupId && matchingOptions.length) {
+            secretary.value = matchingOptions[0].value;
         }
     }
 
-    member.addEventListener('change', function () {
-        const selected = member.selectedOptions[0];
-        if (selected && selected.dataset.groupId) {
-            group.value = selected.dataset.groupId;
-            syncMembers();
-            member.value = selected.value;
+    function syncMembers() {
+        syncSelect(member);
+        syncSelect(secretary);
+    }
+
+    /*
+     * Selecting a member automatically selects their group.
+     */
+    if (member && group) {
+        member.addEventListener('change', function () {
+            const selected = member.selectedOptions[0];
+
+            if (selected && selected.dataset.groupId) {
+                group.value = selected.dataset.groupId;
+                syncMembers();
+                member.value = selected.value;
+            }
+        });
+    }
+
+    /*
+     * Changing the group refreshes member and secretary options.
+     */
+    if (group) {
+        group.addEventListener('change', syncMembers);
+    }
+
+    /*
+     * Show the additional position field only when
+     * the selected position is "other".
+     */
+    if (position && positionOther) {
+        function syncPositionOther() {
+            const show = position.value === 'other';
+
+            const wrapper = positionOther.closest(
+                '.position-other-field'
+            ) || positionOther.closest('.col-12, .col-md-6');
+
+            if (wrapper) {
+                wrapper.classList.toggle('d-none', !show);
+            }
+
+            positionOther.required = show;
         }
-    });
-    group.addEventListener('change', syncMembers);
+
+        position.addEventListener('change', syncPositionOther);
+        syncPositionOther();
+    }
+
+    if (activityType && activityTypeOther) {
+        function syncActivityTypeOther() {
+            const show = activityType.value === 'other';
+            const wrapper = activityTypeOther.closest('.activity-type-other-field') || activityTypeOther.closest('.col-12, .col-md-6');
+            if (wrapper) wrapper.classList.toggle('d-none', !show);
+            activityTypeOther.required = show;
+        }
+        activityType.addEventListener('change', syncActivityTypeOther);
+        syncActivityTypeOther();
+    }
+
     syncMembers();
 });
 </script>

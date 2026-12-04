@@ -1,0 +1,753 @@
+
+{% extends 'module_base.html' %}
+
+{% block title %}{{ participant.full_name }} | DDS-NK{% endblock %}
+
+{% block module_brand %}
+    <i class="bi bi-bar-chart-line-fill"></i> MEAL
+{% endblock %}
+
+{% block nav %}
+    {% include 'participant/_nav.html' %}
+{% endblock %}
+
+{% block crumb %}
+    <span class="module-label meal-text">
+        <i class="bi bi-bar-chart-line-fill me-1"></i> MEAL
+    </span>
+    <h1>{{ participant.full_name }}</h1>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- =====================================================
+         PARTICIPANT PROFILE HEADER
+    ====================================================== -->
+    <div class="panel mb-4">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+
+            <div class="d-flex align-items-start gap-3">
+                <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3">
+                    <i class="bi bi-person-vcard-fill fs-2"></i>
+                </div>
+
+                <div class="min-width-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="badge text-bg-light border font-monospace">
+                            {{ participant.participant_code }}
+                        </span>
+
+                        {% if participant.active %}
+                            <span class="badge text-bg-success">
+                                <i class="bi bi-check-circle-fill me-1"></i> Active
+                            </span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">
+                                <i class="bi bi-pause-circle me-1"></i> Inactive
+                            </span>
+                        {% endif %}
+
+                        {% if participant.disability %}
+                            <span class="badge text-bg-light border">
+                                <i class="bi bi-universal-access me-1"></i>
+                                Disability recorded
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="fw-bold mb-1">{{ participant.full_name }}</h2>
+
+                    <div class="d-flex flex-wrap gap-3 small text-muted">
+                        <span>
+                            <i class="bi bi-geo-alt me-1"></i>
+                            {{ participant.community|default:"Community not recorded" }}
+                        </span>
+                        <span>
+                            <i class="bi bi-telephone me-1"></i>
+                            {{ participant.phone|default:"Phone not recorded" }}
+                        </span>
+                        <span>
+                            <i class="bi bi-person me-1"></i>
+                            {{ participant.get_sex_display|default:"Sex not recorded" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'participant:list' %}"
+                   class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Participants
+                </a>
+
+                <a href="{% url 'participant:update' participant.pk %}"
+                   class="btn btn-primary">
+                    <i class="bi bi-pencil-square me-1"></i> Edit participant
+                </a>
+
+                <a href="{% url 'participant:participant_knowledge_create' participant.pk %}"
+                   class="btn btn-outline-success">
+                    <i class="bi bi-lightbulb me-1"></i> Knowledge test
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- =====================================================
+         MEAL PERFORMANCE SUMMARY
+    ====================================================== -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Participant overview</h5>
+            <p class="text-muted small mb-0">
+                Summary of participation and programme monitoring records.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-xl-3">
+            <div class="panel h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-semibold">Goals</div>
+                        <h3 class="fw-bold mb-1 mt-2">{{ goals|length }}</h3>
+                        <div class="small text-muted">Recorded goals</div>
+                    </div>
+                    <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-2">
+                        <i class="bi bi-bullseye fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="panel h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-semibold">Interventions</div>
+                        <h3 class="fw-bold mb-1 mt-2">{{ interventions|length }}</h3>
+                        <div class="small text-muted">Agricultural support</div>
+                    </div>
+                    <div class="rounded-3 bg-success bg-opacity-10 text-success p-2">
+                        <i class="bi bi-flower1 fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="panel h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-semibold">Progress records</div>
+                        <h3 class="fw-bold mb-1 mt-2">{{ progress_records|length }}</h3>
+                        <div class="small text-muted">Field measurements</div>
+                    </div>
+                    <div class="rounded-3 bg-info bg-opacity-10 text-info p-2">
+                        <i class="bi bi-graph-up-arrow fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="panel h-100">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="small text-muted fw-semibold">Attendance</div>
+                        <h3 class="fw-bold mb-1 mt-2">{{ attendance_count|default:0 }}</h3>
+                        <div class="small text-muted">Present entries</div>
+                    </div>
+                    <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-2">
+                        <i class="bi bi-calendar2-check fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         PARTICIPANT INFORMATION
+    ====================================================== -->
+    <div class="panel mb-4">
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-info-circle text-primary fs-5"></i>
+            <div>
+                <h5 class="fw-bold mb-0">Participant information</h5>
+                <p class="text-muted small mb-0">
+                    Basic identity, contact and livelihood details.
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Participant name</div>
+                <div class="fw-semibold">{{ participant.full_name }}</div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Participant code</div>
+                <div class="fw-semibold font-monospace">
+                    {{ participant.participant_code }}
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Sex</div>
+                <div class="fw-semibold">
+                    {{ participant.get_sex_display|default:"Not recorded" }}
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Community</div>
+                <div class="fw-semibold">
+                    {{ participant.community|default:"Not recorded" }}
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Phone number</div>
+                <div class="fw-semibold">
+                    {{ participant.phone|default:"Not recorded" }}
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Occupation</div>
+                <div class="fw-semibold">
+                    {{ participant.occupation|default:"Not recorded" }}
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Livelihood source</div>
+                <div class="fw-semibold">
+                    {{ participant.livelihood_source|default:"Not recorded" }}
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="small text-muted mb-1">Disability status</div>
+                <div class="fw-semibold">
+                    {% if participant.disability %}
+                        <span class="text-primary">
+                            <i class="bi bi-check-circle me-1"></i> Recorded
+                        </span>
+                    {% else %}
+                        Not recorded
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- =====================================================
+         PROGRAMME ACTIVITIES WORKSPACE
+    ====================================================== -->
+    <div class="panel p-0 overflow-hidden">
+
+        <!-- Workspace heading -->
+        <div class="px-3 px-md-4 py-3 border-bottom">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-clipboard2-data-fill text-primary fs-5"></i>
+                        <h5 class="fw-bold mb-0">Programme monitoring</h5>
+                    </div>
+                    <p class="text-muted small mb-0 mt-1">
+                        Manage and review participant activities, interventions and results.
+                    </p>
+                </div>
+
+                <span class="badge text-bg-light border align-self-start align-self-lg-center">
+                    <i class="bi bi-database me-1"></i>
+                    {{ total_records }} total records
+                </span>
+
+            </div>
+        </div>
+
+
+        <!-- Activity navigation -->
+        <div class="bg-body-tertiary border-bottom px-3 px-md-4 pt-3">
+
+            <ul class="nav nav-pills gap-2 flex-nowrap overflow-auto pb-2"
+                id="participantTabs"
+                role="tablist">
+
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active d-flex align-items-center gap-2"
+                            id="goals-tab"
+                            data-bs-toggle="tab"
+                            data-bs-target="#goals-pane"
+                            type="button"
+                            role="tab"
+                            aria-controls="goals-pane"
+                            aria-selected="true">
+
+                        <i class="bi bi-bullseye"></i>
+                        <span>Goals</span>
+                        <span class="badge text-bg-light border">
+                            {{ goals|length }}
+                        </span>
+                    </button>
+                </li>
+
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link d-flex align-items-center gap-2 text-nowrap"
+                            id="interventions-tab"
+                            data-bs-toggle="tab"
+                            data-bs-target="#interventions-pane"
+                            type="button"
+                            role="tab"
+                            aria-controls="interventions-pane"
+                            aria-selected="false">
+
+                        <i class="bi bi-flower1"></i>
+                        <span>Crop interventions</span>
+                        <span class="badge text-bg-light border">
+                            {{ interventions|length }}
+                        </span>
+                    </button>
+                </li>
+
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link d-flex align-items-center gap-2"
+                            id="progress-tab"
+                            data-bs-toggle="tab"
+                            data-bs-target="#progress-pane"
+                            type="button"
+                            role="tab"
+                            aria-controls="progress-pane"
+                            aria-selected="false">
+
+                        <i class="bi bi-graph-up-arrow"></i>
+                        <span>Progress</span>
+                        <span class="badge text-bg-light border">
+                            {{ progress_records|length }}
+                        </span>
+                    </button>
+                </li>
+
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link d-flex align-items-center gap-2 text-nowrap"
+                            id="knowledge-tab"
+                            data-bs-toggle="tab"
+                            data-bs-target="#knowledge-pane"
+                            type="button"
+                            role="tab"
+                            aria-controls="knowledge-pane"
+                            aria-selected="false">
+
+                        <i class="bi bi-lightbulb"></i>
+                        <span>Knowledge tests</span>
+                        <span class="badge text-bg-light border">
+                            {{ knowledge_count }}
+                        </span>
+                    </button>
+                </li>
+
+            </ul>
+        </div>
+
+
+        <!-- Tab contents -->
+        <div class="tab-content" id="participantTabsContent">
+
+            <!-- =============================================
+                 GOALS TAB
+            ============================================== -->
+            <div class="tab-pane fade show active"
+                 id="goals-pane"
+                 role="tabpanel"
+                 aria-labelledby="goals-tab"
+                 tabindex="0">
+
+                <div class="px-3 px-md-4 py-3">
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-3">
+
+                        <div>
+                            <h6 class="fw-bold mb-1">Participant goals</h6>
+                            <p class="small text-muted mb-0">
+                                Development targets and expected participant outcomes.
+                            </p>
+                        </div>
+
+                        <a href="{% url 'participant:goal_create' participant.pk %}"
+                           class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Add goal
+                        </a>
+
+                    </div>
+
+                    {% if goals %}
+                    <div class="table-responsive border rounded-3">
+                        <table class="table smart-table align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Goal / Target</th>
+                                    <th>Description</th>
+                                    <th>Target date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for goal in goals %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-semibold">{{ goal.title }}</div>
+                                    </td>
+
+                                    <td>
+                                        <div class="small text-muted">
+                                            {{ goal.description|default:"No description provided"|truncatechars:100 }}
+                                        </div>
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        {% if goal.target_date %}
+                                            <i class="bi bi-calendar3 text-muted me-1"></i>
+                                            {{ goal.target_date|date:"d M Y" }}
+                                        {% else %}
+                                            <span class="text-muted">Not specified</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <span class="badge text-bg-light border">
+                                            {{ goal.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                    {% else %}
+                    <div class="text-center border rounded-3 py-5 px-3">
+                        <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex p-3 mb-3">
+                            <i class="bi bi-bullseye fs-3"></i>
+                        </div>
+                        <h6 class="fw-bold">No goals recorded</h6>
+                        <p class="text-muted small mb-3">
+                            Participant development goals and targets will appear here.
+                        </p>
+                        <a href="{% url 'participant:goal_create' participant.pk %}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Create first goal
+                        </a>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+
+
+            <!-- =============================================
+                 CROP INTERVENTIONS TAB
+            ============================================== -->
+            <div class="tab-pane fade"
+                 id="interventions-pane"
+                 role="tabpanel"
+                 aria-labelledby="interventions-tab"
+                 tabindex="0">
+
+                <div class="px-3 px-md-4 py-3">
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-3">
+
+                        <div>
+                            <h6 class="fw-bold mb-1">Agricultural interventions</h6>
+                            <p class="small text-muted mb-0">
+                                Crop-related support, inputs and programme activities.
+                            </p>
+                        </div>
+
+                        <a href="{% url 'participant:intervention_create' participant.pk %}"
+                           class="btn btn-sm btn-success">
+                            <i class="bi bi-plus-lg me-1"></i> Add intervention
+                        </a>
+
+                    </div>
+
+                    {% if interventions %}
+                    <div class="table-responsive border rounded-3">
+                        <table class="table smart-table align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Crop</th>
+                                    <th>Intervention</th>
+                                    <th>Provider</th>
+                                    <th>Start date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for item in interventions %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-semibold">
+                                            {{ item.get_crop_display }}
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        {{ item.intervention_type }}
+                                    </td>
+
+                                    <td>
+                                        <span class="small">
+                                            {{ item.provider|default:"Not specified" }}
+                                        </span>
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        <i class="bi bi-calendar3 text-muted me-1"></i>
+                                        {{ item.start_date|date:"d M Y" }}
+                                    </td>
+
+                                    <td>
+                                        <span class="badge text-bg-light border">
+                                            {{ item.get_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+
+                                {% if item.description %}
+                                <tr>
+                                    <td colspan="5" class="ps-3 pt-0 border-top-0">
+                                        <div class="small text-muted">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            {{ item.description }}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                    {% else %}
+                    <div class="text-center border rounded-3 py-5 px-3">
+                        <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex p-3 mb-3">
+                            <i class="bi bi-flower1 fs-3"></i>
+                        </div>
+                        <h6 class="fw-bold">No interventions recorded</h6>
+                        <p class="text-muted small mb-3">
+                            Agricultural support and crop interventions will appear here.
+                        </p>
+                        <a href="{% url 'participant:intervention_create' participant.pk %}"
+                           class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-plus-lg me-1"></i> Record intervention
+                        </a>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+
+
+            <!-- =============================================
+                 PROGRESS TRACKER TAB
+            ============================================== -->
+            <div class="tab-pane fade"
+                 id="progress-pane"
+                 role="tabpanel"
+                 aria-labelledby="progress-tab"
+                 tabindex="0">
+
+                <div class="px-3 px-md-4 py-3">
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-3">
+
+                        <div>
+                            <h6 class="fw-bold mb-1">Agricultural performance and progress</h6>
+                            <p class="small text-muted mb-0">
+                                Monitor cultivated area, harvest and yield performance.
+                            </p>
+                        </div>
+
+                        <a href="{% url 'participant:progress_create' participant.pk %}"
+                           class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Add measurement
+                        </a>
+
+                    </div>
+
+                    {% if progress_records %}
+                    <div class="table-responsive border rounded-3">
+                        <table class="table smart-table align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Crop / Date</th>
+                                    <th>Cultivated area</th>
+                                    <th>Harvest amount</th>
+                                    <th>Yield increment</th>
+                                    <th>Current status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for item in progress_records %}
+                                <tr>
+                                    <td class="ps-3">
+                                        <div class="fw-semibold">
+                                            {{ item.get_crop_display }}
+                                        </div>
+                                        <div class="small text-muted">
+                                            <i class="bi bi-calendar3 me-1"></i>
+                                            {{ item.measurement_date|date:"d M Y" }}
+                                        </div>
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        {{ item.hectares|default:"—" }} ha
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        <span class="fw-semibold">
+                                            {{ item.harvest_amount|default:"—" }}
+                                        </span>
+                                        <span class="small text-muted">{{ item.unit }}</span>
+                                    </td>
+
+                                    <td class="text-nowrap">
+                                        {{ item.yield_increment|default:"—" }}
+                                        <span class="small text-muted">{{ item.unit }}</span>
+                                    </td>
+
+                                    <td>
+                                        <span class="badge text-bg-light border">
+                                            {{ item.get_current_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+
+                                {% if item.notes %}
+                                <tr>
+                                    <td colspan="5" class="ps-3 pt-0 border-top-0">
+                                        <div class="small text-muted">
+                                            <i class="bi bi-chat-left-text me-1"></i>
+                                            <strong>Field observations:</strong>
+                                            {{ item.notes }}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endif %}
+
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                    {% else %}
+                    <div class="text-center border rounded-3 py-5 px-3">
+                        <div class="rounded-circle bg-info bg-opacity-10 text-info d-inline-flex p-3 mb-3">
+                            <i class="bi bi-graph-up-arrow fs-3"></i>
+                        </div>
+                        <h6 class="fw-bold">No progress measurements recorded</h6>
+                        <p class="text-muted small mb-3">
+                            Field measurements, crop performance and harvest results will appear here.
+                        </p>
+                        <a href="{% url 'participant:progress_create' participant.pk %}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Record measurement
+                        </a>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+
+            <!-- =============================================
+                 KNOWLEDGE TESTS TAB
+            ============================================== -->
+            <div class="tab-pane fade"
+                 id="knowledge-pane"
+                 role="tabpanel"
+                 aria-labelledby="knowledge-tab"
+                 tabindex="0">
+
+                <div class="px-3 px-md-4 py-3">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-3">
+                        <div>
+                            <h6 class="fw-bold mb-1">Pre- and post-activity knowledge</h6>
+                            <p class="small text-muted mb-0">Compare scores to assess whether training improved this participant’s knowledge.</p>
+                        </div>
+                        <a href="{% url 'participant:participant_knowledge_create' participant.pk %}" class="btn btn-sm btn-success">
+                            <i class="bi bi-plus-lg me-1"></i> Record test
+                        </a>
+                    </div>
+
+                    {% if knowledge_assessments %}
+                    <div class="table-responsive border rounded-3">
+                        <table class="table smart-table align-middle mb-0">
+                            <thead><tr><th class="ps-3">Activity</th><th>Date</th><th>Test</th><th>Score</th><th>Knowledge level</th></tr></thead>
+                            <tbody>
+                                {% for assessment in knowledge_assessments %}
+                                <tr>
+                                    <td class="ps-3"><div class="fw-semibold">{{ assessment.activity.code }}</div><div class="small text-muted">{{ assessment.activity.title }}</div></td>
+                                    <td>{{ assessment.assessment_date|date:"d M Y" }}</td>
+                                    <td><span class="badge {% if assessment.assessment_type == 'pre' %}text-bg-secondary{% else %}text-bg-success{% endif %}">{{ assessment.get_assessment_type_display }}</span></td>
+                                    <td class="fw-semibold">{{ assessment.score }} / {{ assessment.max_score }}</td>
+                                    <td>{{ assessment.percentage|floatformat:1 }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center border rounded-3 py-5 px-3">
+                        <div class="rounded-circle bg-warning bg-opacity-10 text-warning d-inline-flex p-3 mb-3"><i class="bi bi-lightbulb fs-3"></i></div>
+                        <h6 class="fw-bold">No knowledge tests recorded</h6>
+                        <p class="text-muted small mb-3">Record the pre-test before training and the post-test after the activity.</p>
+                        <a href="{% url 'participant:participant_knowledge_create' participant.pk %}" class="btn btn-sm btn-outline-success"><i class="bi bi-plus-lg me-1"></i> Record first test</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mt-3">
+        <small class="text-muted">
+            <i class="bi bi-shield-check me-1"></i>
+            MEAL participant records
+        </small>
+
+        <a href="{% url 'participant:list' %}"
+           class="small text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i> Return to participant register
+        </a>
+    </div>
+
+</div>
+{% endblock %}

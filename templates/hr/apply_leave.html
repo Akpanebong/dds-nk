@@ -115,6 +115,21 @@
                     </div>
                     {% endfor %}
 
+                    <div id="leave-date-conflict-alert"
+                         class="leave-alert leave-alert-conflict"
+                         role="alert"
+                         hidden>
+                        <i class="bi bi-flag-fill"></i>
+                        <div>
+                            <strong>Date already requested</strong>
+                            <p>
+                                Another staff member has requested part of this leave period.
+                                Please choose a different date. You may still submit this
+                                application; your supervisor and HR will decide whether to approve it.
+                            </p>
+                        </div>
+                    </div>
+
                     <div class="leave-form-footer">
                         <a href="{% url 'hr:leave_list' %}" class="leave-cancel-btn">
                             Cancel
@@ -187,6 +202,7 @@
 </div>
 
 {{ leave_type_meta|json_script:"leave-type-balance-data" }}
+{{ leave_conflict_periods|json_script:"leave-conflict-periods" }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const leaveType = document.getElementById('id_leave_type');
@@ -225,6 +241,27 @@ document.addEventListener('DOMContentLoaded', function () {
     leaveType.addEventListener('change', updateBalance);
     toggleSpecialType();
     updateBalance();
+
+    const conflictData = document.getElementById('leave-conflict-periods');
+    const conflictAlert = document.getElementById('leave-date-conflict-alert');
+    const startDate = document.getElementById('id_start_date');
+    const endDate = document.getElementById('id_end_date');
+    const conflictPeriods = conflictData ? JSON.parse(conflictData.textContent) : [];
+
+    function datesOverlap() {
+        if (!startDate || !endDate || !startDate.value || !endDate.value) return false;
+        return conflictPeriods.some(period =>
+            startDate.value <= period.end && endDate.value >= period.start
+        );
+    }
+
+    function showConflictWarning() {
+        if (conflictAlert) conflictAlert.hidden = !datesOverlap();
+    }
+
+    if (startDate) startDate.addEventListener('change', showConflictWarning);
+    if (endDate) endDate.addEventListener('change', showConflictWarning);
+    showConflictWarning();
 });
 </script>
 
@@ -530,6 +567,16 @@ document.addEventListener('DOMContentLoaded', function () {
         margin-bottom: 20px;
         border-radius: 9px;
         font-size: 12px;
+    }
+
+    .leave-alert-conflict {
+        color: #8a1c1c;
+        background: #fff1f1;
+        border: 1px solid #f0b6b6;
+    }
+
+    .leave-alert-conflict i {
+        color: #c62828;
     }
 
     .leave-alert-error {

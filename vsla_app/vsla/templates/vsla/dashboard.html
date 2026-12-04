@@ -126,13 +126,10 @@
                     <div class="vsla-kpi-value vsla-kpi-money">
                         <small>UGX</small> {{ outstanding_loans|floatformat:0|intcomma }}
                     </div>
-                    <div class="vsla-kpi-foot">
-                        <span class="vsla-kpi-accent">{{ pending_loans|intcomma }}</span>
-                        awaiting review
-                    </div>
+                    <div class="vsla-kpi-foot">Active loans in the register</div>
                     <div class="vsla-kpi-indicator">
-                        <i class="bi bi-clock-history"></i>
-                        Disbursed loans only
+                        <i class="bi bi-database-check"></i>
+                        Directly recorded loan data
                     </div>
                 </article>
             </div>
@@ -155,15 +152,15 @@
             <div class="col-6 col-xl-3">
                 <article class="vsla-kpi">
                     <div class="vsla-kpi-top">
-                        <span class="vsla-kpi-label">Loan Disbursements</span>
+                        <span class="vsla-kpi-label">Recorded Loan Principal</span>
                         <span class="vsla-kpi-icon icon-plum">
                             <i class="bi bi-bank"></i>
                         </span>
                     </div>
                     <div class="vsla-kpi-value vsla-kpi-money">
-                        <small>UGX</small> {{ loan_disbursed|floatformat:0|intcomma }}
+                        <small>UGX</small> {{ loan_principal|floatformat:0|intcomma }}
                     </div>
-                    <div class="vsla-kpi-foot">Disbursed and closed loan principal</div>
+                    <div class="vsla-kpi-foot">Active and closed loan principal</div>
                 </article>
             </div>
 
@@ -282,7 +279,7 @@
             <div>
                 <span class="vsla-section-kicker">RECENT ACTIVITY</span>
                 <h2>Transactions and loan applications</h2>
-                <p>Review the latest recorded financial activity and loan requests.</p>
+                <p>Monitor the latest recorded financial activity and loan records.</p>
             </div>
         </div>
 
@@ -368,8 +365,8 @@
                 <article class="vsla-panel h-100">
                     <div class="vsla-panel-heading vsla-activity-heading">
                         <div>
-                            <h3>Loan Applications</h3>
-                            <p>Recently created loans and current status</p>
+                            <h3>Loan Register</h3>
+                            <p>Recently recorded loans and current status</p>
                         </div>
                         <a href="{% url 'vsla:loans' %}" class="vsla-view-link">
                             View Portfolio <i class="bi bi-arrow-up-right"></i>
@@ -404,8 +401,8 @@
                         {% empty %}
                         <div class="vsla-empty-state">
                             <i class="bi bi-cash-stack"></i>
-                            <strong>No loan applications yet</strong>
-                            <p>New loan applications will appear here.</p>
+                            <strong>No loans recorded yet</strong>
+                            <p>New loan records will appear here.</p>
                         </div>
                         {% endfor %}
                     </div>
@@ -1038,30 +1035,9 @@
         overflow-wrap: anywhere;
     }
 
-    .status-draft {
-        background: #f0ebf0;
-        color: #625663;
-    }
-
-    .status-submitted {
-        background: #fff0dc;
-        color: #9b5a13;
-    }
-
-    .status-approved {
-        background: #eaf1ff;
-        color: #315f9b;
-    }
-
-    .status-rejected,
     .status-defaulted {
         background: #ffeaed;
         color: #b4233f;
-    }
-
-    .status-disbursed {
-        background: #e4f5ec;
-        color: #16754f;
     }
 
     .status-closed {
@@ -1352,11 +1328,7 @@
     .vsla-dashboard .type-deposit,
     .vsla-dashboard .type-shareout { background: #fff4e9; color: #a94600; }
     .vsla-dashboard .type-withdrawal { background: #fff1dc; color: #80520b; }
-    .vsla-dashboard .status-approved,
-    .vsla-dashboard .status-disbursed,
     .vsla-dashboard .status-closed { background: #fff4e9; color: #a94600; }
-    .vsla-dashboard .status-submitted { background: #fff1dc; color: #80520b; }
-    .vsla-dashboard .status-rejected,
     .vsla-dashboard .status-defaulted { background: #fff0ee; color: #9d2e27; }
 </style>
 

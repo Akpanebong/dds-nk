@@ -1,7 +1,1183 @@
+
 {% extends 'vsla/base.html' %}
 {% load humanize %}
+
+{% block title %}{{ member.full_name }} | VSLA{% endblock %}
+
 {% block vsla_content %}
-<div class="page-intro d-flex justify-content-between flex-wrap gap-3"><div><span class="badge text-bg-light mb-2">{{ member.member_no }}</span><h2 class="h3 fw-bold mb-1">{{ member.full_name }}</h2><p>{{ member.group.name }} · Joined {{ member.joined_on|date:"d M Y" }}</p></div><div class="d-flex gap-2"><a class="btn btn-light align-self-start" href="{% url 'vsla:savings_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}">Record savings</a><a class="btn btn-outline-light align-self-start" href="{% url 'vsla:loan_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}">New loan</a><a class="btn btn-outline-light align-self-start" href="{% url 'vsla:social_fund_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}">Social fund</a></div></div>
-<div class="row g-3 mb-3"><div class="col-md-4"><div class="metric-card"><div class="metric-label">Savings balance</div><div class="metric-value">UGX {{ member_balance|floatformat:0|intcomma }}</div></div></div><div class="col-md-4"><div class="metric-card"><div class="metric-label">Membership status</div><div class="metric-value fs-4">{{ member.get_status_display }}</div></div></div><div class="col-md-4"><div class="metric-card"><div class="metric-label">Contact</div><div class="metric-value fs-5">{{ member.phone|default:"Not recorded" }}</div></div></div></div>
-<div class="row g-3"><div class="col-xl-6"><div class="panel"><div class="section-title mb-3">Savings history</div><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Reference</th></tr></thead><tbody>{% for tx in savings %}<tr><td>{{ tx.transaction_date|date:"d M Y" }}</td><td>{{ tx.get_transaction_type_display }}</td><td>UGX {{ tx.amount|floatformat:0|intcomma }}</td><td>{{ tx.transaction_ref }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted text-center py-3">No savings history.</td></tr>{% endfor %}</tbody></table></div></div></div><div class="col-xl-6"><div class="panel"><div class="section-title mb-3">Loan history</div><div class="table-responsive"><table class="table"><thead><tr><th>Loan</th><th>Principal</th><th>Outstanding</th><th>Status</th></tr></thead><tbody>{% for loan in loans %}<tr><td><a href="{% url 'vsla:loan_detail' loan.pk %}">{{ loan.loan_no }}</a></td><td>UGX {{ loan.principal|floatformat:0|intcomma }}</td><td>UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</td><td><span class="status-pill status-{{ loan.status }}">{{ loan.get_status_display }}</span></td></tr>{% empty %}<tr><td colspan="4" class="text-muted text-center py-3">No loan history.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+
+<style>
+/* =========================================================
+   VSLA MEMBER DETAIL
+   Scoped styling
+   ========================================================= */
+
+.vsla-member-detail {
+    --member-primary: #e85d04;
+    --member-dark: #b83220;
+    --member-text: #24343b;
+    --member-muted: #697980;
+    --member-border: #e5ebed;
+    --member-surface: #ffffff;
+
+    color: var(--member-text);
+}
+
+/* Profile header */
+
+.vsla-member-detail .member-profile {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    background: linear-gradient(120deg, #fff5f0, #ffffff 75%);
+    border: 1px solid #f2d6c9;
+    border-radius: 15px;
+}
+
+.vsla-member-detail .member-identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.vsla-member-detail .member-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 55px;
+    height: 55px;
+    flex: 0 0 55px;
+    color: var(--member-primary);
+    background: #ffe9dc;
+    border: 1px solid #f6c9b7;
+    border-radius: 14px;
+    font-size: 1.55rem;
+}
+
+.vsla-member-detail .member-number {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .6rem;
+    margin-bottom: .5rem;
+    color: var(--member-dark);
+    background: #fff0e6;
+    border: 1px solid #f6c9b7;
+    border-radius: 6px;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+}
+
+.vsla-member-detail .member-name {
+    color: #18343a;
+    font-size: clamp(1.3rem, 2vw, 1.7rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    margin-bottom: .45rem;
+}
+
+.vsla-member-detail .member-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    color: var(--member-muted);
+    font-size: .76rem;
+}
+
+.vsla-member-detail .member-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.vsla-member-detail .member-meta i {
+    color: var(--member-primary);
+}
+
+.vsla-member-detail .member-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .55rem;
+}
+
+.vsla-member-detail .member-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 39px;
+    padding: .6rem .8rem;
+    border-radius: 8px;
+    font-size: .73rem;
+    font-weight: 750;
+    text-decoration: none;
+    transition: all .2s ease;
+}
+
+.vsla-member-detail .member-action-primary {
+    color: #fff;
+    background: var(--member-primary);
+    border: 1px solid var(--member-primary);
+}
+
+.vsla-member-detail .member-action-primary:hover {
+    color: #fff;
+    background: var(--member-dark);
+    border-color: var(--member-dark);
+}
+
+.vsla-member-detail .member-action-secondary {
+    color: var(--member-dark);
+    background: #fff;
+    border: 1px solid #efc5b4;
+}
+
+.vsla-member-detail .member-action-secondary:hover {
+    color: var(--member-dark);
+    background: #fff0e6;
+}
+
+/* Overview metrics */
+
+.vsla-member-detail .member-metrics {
+    margin-bottom: 1.25rem;
+}
+
+.vsla-member-detail .member-metric-card {
+    height: 100%;
+    padding: 1.15rem;
+    background: var(--member-surface);
+    border: 1px solid var(--member-border);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(24, 50, 58, .025);
+}
+
+.vsla-member-detail .metric-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+
+.vsla-member-detail .metric-label {
+    color: var(--member-muted);
+    font-size: .7rem;
+    font-weight: 750;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.vsla-member-detail .metric-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    color: var(--member-primary);
+    background: #fff0e6;
+    border-radius: 9px;
+    font-size: 1rem;
+}
+
+.vsla-member-detail .metric-value {
+    color: #20373d;
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    font-weight: 800;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+
+.vsla-member-detail .metric-caption {
+    margin-top: .35rem;
+    color: var(--member-muted);
+    font-size: .68rem;
+}
+
+.vsla-member-detail .metric-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .35rem .65rem;
+    color: #27734b;
+    background: #eaf7ef;
+    border-radius: 6px;
+    font-size: .74rem;
+    font-weight: 750;
+}
+
+/* History panel */
+
+.vsla-member-detail .member-history-card {
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--member-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(24, 50, 58, .03);
+}
+
+.vsla-member-detail .history-header {
+    padding: 1.2rem 1.35rem 0;
+}
+
+.vsla-member-detail .history-heading {
+    color: #20373d;
+    font-size: .95rem;
+    font-weight: 800;
+    margin-bottom: .35rem;
+}
+
+.vsla-member-detail .history-description {
+    color: var(--member-muted);
+    font-size: .73rem;
+    margin-bottom: 1rem;
+}
+
+/* Tabs */
+
+.vsla-member-detail .member-history-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    padding: 0 1.35rem 1rem;
+    border-bottom: 1px solid var(--member-border);
+}
+
+.vsla-member-detail .member-history-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: .65rem .9rem;
+    color: #65777e;
+    background: #fff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: .75rem;
+    font-weight: 750;
+    transition: all .2s ease;
+}
+
+.vsla-member-detail .member-history-tab:hover {
+    color: var(--member-dark);
+    background: #fff7f2;
+}
+
+.vsla-member-detail .member-history-tab.active {
+    color: var(--member-dark);
+    background: #fff0e6;
+    border-color: #f4c7b4;
+}
+
+.vsla-member-detail .member-history-tab:focus-visible {
+    outline: 3px solid rgba(232, 93, 4, .2);
+    outline-offset: 2px;
+}
+
+/* Tab content */
+
+.vsla-member-detail .history-content {
+    padding: 1.35rem;
+}
+
+.vsla-member-detail .history-section-heading {
+    color: #263e43;
+    font-size: .88rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+}
+
+.vsla-member-detail .history-table {
+    margin-bottom: 0;
+    vertical-align: middle;
+    font-size: .76rem;
+}
+
+.vsla-member-detail .history-table thead th {
+    padding: .8rem .85rem;
+    color: #63767c;
+    background: #f7f9fa;
+    border-bottom: 1px solid var(--member-border);
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.vsla-member-detail .history-table tbody td {
+    padding: .85rem;
+    color: #40565d;
+    border-bottom: 1px solid #edf1f2;
+}
+
+.vsla-member-detail .history-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.vsla-member-detail .history-table tbody tr:hover {
+    background: #fffaf7;
+}
+
+.vsla-member-detail .amount-cell {
+    color: #263e43 !important;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.vsla-member-detail .reference-cell {
+    color: var(--member-muted) !important;
+    font-size: .7rem;
+}
+
+/* Loan status */
+
+.vsla-member-detail .status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .32rem .6rem;
+    border-radius: 6px;
+    font-size: .66rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.vsla-member-detail .status-approved,
+.vsla-member-detail .status-active,
+.vsla-member-detail .status-disbursed,
+.vsla-member-detail .status-completed {
+    color: #27734b;
+    background: #eaf7ef;
+}
+
+.vsla-member-detail .status-pending {
+    color: #946200;
+    background: #fff5d9;
+}
+
+.vsla-member-detail .status-rejected,
+.vsla-member-detail .status-defaulted {
+    color: #b42318;
+    background: #fff0ed;
+}
+
+.vsla-member-detail .status-repaid,
+.vsla-member-detail .status-closed {
+    color: #52666e;
+    background: #eef2f4;
+}
+
+/* Goal cards */
+
+.vsla-member-detail .goal-card {
+    padding: 1.15rem;
+    margin-bottom: 1rem;
+    background: #fff;
+    border: 1px solid var(--member-border);
+    border-radius: 11px;
+}
+
+.vsla-member-detail .goal-card:last-child {
+    margin-bottom: 0;
+}
+
+.vsla-member-detail .goal-name {
+    color: #20373d;
+    font-size: .88rem;
+    font-weight: 800;
+    margin-bottom: .35rem;
+}
+
+.vsla-member-detail .goal-meta {
+    color: var(--member-muted);
+    font-size: .7rem;
+}
+
+.vsla-member-detail .goal-progress {
+    height: 9px;
+    overflow: hidden;
+    background: #edf1f2;
+    border-radius: 20px;
+}
+
+.vsla-member-detail .goal-progress .progress-bar {
+    background: linear-gradient(90deg, #e85d04, #f28c45);
+    border-radius: 20px;
+}
+
+.vsla-member-detail .goal-statistics {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .65rem;
+    color: var(--member-muted);
+    font-size: .69rem;
+}
+
+.vsla-member-detail .goal-statistics strong {
+    color: #344a50;
+    font-weight: 750;
+}
+
+.vsla-member-detail .goal-achievement {
+    padding: .85rem 1rem;
+    margin-top: 1rem;
+    color: #52666e;
+    background: #f8fafb;
+    border: 1px solid var(--member-border);
+    border-radius: 8px;
+    font-size: .74rem;
+    line-height: 1.65;
+}
+
+.vsla-member-detail .goal-achievement strong {
+    display: block;
+    color: #344a50;
+    margin-bottom: .3rem;
+}
+
+/* Empty states */
+
+.vsla-member-detail .history-empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: var(--member-muted);
+}
+
+.vsla-member-detail .empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto .8rem;
+    color: var(--member-primary);
+    background: #fff0e6;
+    border-radius: 13px;
+    font-size: 1.25rem;
+}
+
+.vsla-member-detail .history-empty h6 {
+    color: #344a50;
+    font-size: .82rem;
+    font-weight: 800;
+    margin-bottom: .35rem;
+}
+
+.vsla-member-detail .history-empty p {
+    font-size: .73rem;
+    margin-bottom: .85rem;
+}
+
+/* Responsive */
+
+@media (max-width: 767.98px) {
+    .vsla-member-detail .member-profile {
+        padding: 1rem;
+    }
+
+    .vsla-member-detail .member-actions {
+        width: 100%;
+    }
+
+    .vsla-member-detail .member-action {
+        flex: 1 1 auto;
+    }
+
+    .vsla-member-detail .member-identity {
+        align-items: flex-start;
+    }
+
+    .vsla-member-detail .history-header {
+        padding: 1rem 1rem 0;
+    }
+
+    .vsla-member-detail .member-history-tabs {
+        padding: 0 1rem 1rem;
+    }
+
+    .vsla-member-detail .member-history-tab {
+        flex: 1 1 auto;
+    }
+
+    .vsla-member-detail .history-content {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .vsla-member-detail .member-identity {
+        flex-direction: column;
+    }
+
+    .vsla-member-detail .member-actions {
+        flex-direction: column;
+    }
+
+    .vsla-member-detail .member-action {
+        width: 100%;
+    }
+
+    .vsla-member-detail .goal-statistics {
+        flex-direction: column;
+    }
+}
+</style>
+
+<div class="container-fluid px-0 vsla-member-detail">
+
+    <!-- =====================================================
+         MEMBER PROFILE
+         ===================================================== -->
+
+    <section class="member-profile">
+
+        <div class="member-identity">
+
+            <div class="member-avatar">
+                <i class="bi bi-person-vcard"></i>
+            </div>
+
+            <div class="min-w-0">
+
+                <div class="member-number">
+                    <i class="bi bi-person-badge"></i>
+                    {{ member.member_no }}
+                </div>
+
+                <h2 class="member-name">
+                    {{ member.full_name }}
+                </h2>
+
+                <div class="member-meta">
+
+                    <span>
+                        <i class="bi bi-people"></i>
+                        {{ member.group.name }}
+                    </span>
+
+                    <span>
+                        <i class="bi bi-calendar3"></i>
+                        Joined {{ member.joined_on|date:"d M Y" }}
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="member-actions">
+
+            <a class="member-action member-action-primary"
+               href="{% url 'vsla:savings_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}">
+                <i class="bi bi-wallet2"></i>
+                Record savings
+            </a>
+
+            <a class="member-action member-action-secondary"
+               href="{% url 'vsla:loan_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}">
+                <i class="bi bi-cash-stack"></i>
+                Record loan
+            </a>
+
+            <a class="member-action member-action-secondary"
+               href="{% url 'vsla:social_fund_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}">
+                <i class="bi bi-heart"></i>
+                Social fund
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         MEMBER ACCOUNT OVERVIEW
+         ===================================================== -->
+
+    <section class="row g-3 member-metrics">
+
+        <div class="col-12 col-md-4">
+            <div class="member-metric-card">
+
+                <div class="metric-top">
+                    <span class="metric-label">Savings balance</span>
+                    <span class="metric-icon">
+                        <i class="bi bi-wallet2"></i>
+                    </span>
+                </div>
+
+                <div class="metric-value">
+                    UGX {{ member_balance|floatformat:0|intcomma }}
+                </div>
+
+                <div class="metric-caption">
+                    Current member savings balance
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="member-metric-card">
+
+                <div class="metric-top">
+                    <span class="metric-label">Membership status</span>
+                    <span class="metric-icon">
+                        <i class="bi bi-person-check"></i>
+                    </span>
+                </div>
+
+                <div class="metric-value fs-4">
+                    {{ member.get_status_display }}
+                </div>
+
+                <div class="metric-caption">
+                    Current membership standing
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="member-metric-card">
+
+                <div class="metric-top">
+                    <span class="metric-label">Contact information</span>
+                    <span class="metric-icon">
+                        <i class="bi bi-telephone"></i>
+                    </span>
+                </div>
+
+                <div class="metric-value fs-5">
+                    {{ member.phone|default:"Not recorded" }}
+                </div>
+
+                <div class="metric-caption">
+                    Registered telephone number
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- =====================================================
+         MEMBER FINANCIAL HISTORY
+         ===================================================== -->
+
+    <section class="member-history-card">
+
+        <div class="history-header">
+
+            <h3 class="history-heading">
+                <i class="bi bi-activity me-2" style="color:#e85d04"></i>
+                Member activity and financial history
+            </h3>
+
+            <p class="history-description">
+                Review savings transactions, loan obligations and
+                savings-funded goals for this member.
+            </p>
+
+        </div>
+
+
+        <!-- History navigation -->
+
+        <div class="member-history-tabs"
+             role="tablist"
+             aria-label="Member financial history">
+
+            <button type="button"
+                    class="member-history-tab active"
+                    id="savings-tab"
+                    data-member-tab="savings-panel"
+                    role="tab"
+                    aria-controls="savings-panel"
+                    aria-selected="true"
+                    tabindex="0">
+
+                <i class="bi bi-piggy-bank"></i>
+                Savings history
+
+            </button>
+
+            <button type="button"
+                    class="member-history-tab"
+                    id="loans-tab"
+                    data-member-tab="loans-panel"
+                    role="tab"
+                    aria-controls="loans-panel"
+                    aria-selected="false"
+                    tabindex="-1">
+
+                <i class="bi bi-cash-stack"></i>
+                Loan history
+
+            </button>
+
+            <button type="button"
+                    class="member-history-tab"
+                    id="goals-tab"
+                    data-member-tab="goal-panel"
+                    role="tab"
+                    aria-controls="goal-panel"
+                    aria-selected="false"
+                    tabindex="-1">
+
+                <i class="bi bi-bullseye"></i>
+                Goal progress
+
+            </button>
+
+        </div>
+
+
+        <div class="history-content">
+
+            <!-- =================================================
+                 SAVINGS HISTORY
+                 ================================================= -->
+
+            <section id="savings-panel"
+                     class="member-history-panel"
+                     role="tabpanel"
+                     aria-labelledby="savings-tab"
+                     tabindex="0">
+
+                <h4 class="history-section-heading">
+                    Savings transactions
+                </h4>
+
+                <div class="table-responsive">
+
+                    <table class="table history-table">
+
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Transaction type</th>
+                                <th>Amount</th>
+                                <th>Reference</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for tx in savings %}
+
+                                <tr>
+
+                                    <td class="text-nowrap">
+                                        {{ tx.transaction_date|date:"d M Y" }}
+                                    </td>
+
+                                    <td>
+                                        {{ tx.get_transaction_type_display }}
+                                    </td>
+
+                                    <td class="amount-cell">
+                                        UGX {{ tx.amount|floatformat:0|intcomma }}
+                                    </td>
+
+                                    <td class="reference-cell">
+                                        {{ tx.transaction_ref|default:"—" }}
+                                    </td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+                                    <td colspan="4">
+
+                                        <div class="history-empty">
+                                            <div class="empty-icon">
+                                                <i class="bi bi-piggy-bank"></i>
+                                            </div>
+
+                                            <h6>No savings transactions</h6>
+
+                                            <p>
+                                                There are no savings records
+                                                available for this member.
+                                            </p>
+
+                                            <a href="{% url 'vsla:savings_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}"
+                                               class="member-action member-action-primary">
+                                                <i class="bi bi-plus-lg"></i>
+                                                Record savings
+                                            </a>
+                                        </div>
+
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 LOAN HISTORY
+                 ================================================= -->
+
+            <section id="loans-panel"
+                     class="member-history-panel"
+                     role="tabpanel"
+                     aria-labelledby="loans-tab"
+                     tabindex="0"
+                     hidden>
+
+                <h4 class="history-section-heading">
+                    Loan records and outstanding obligations
+                </h4>
+
+                <div class="table-responsive">
+
+                    <table class="table history-table">
+
+                        <thead>
+                            <tr>
+                                <th>Loan number</th>
+                                <th>Principal</th>
+                                <th>Outstanding balance</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for loan in loans %}
+
+                                <tr>
+
+                                    <td>
+                                        <a href="{% url 'vsla:loan_detail' loan.loan_no %}"
+                                           class="fw-bold text-decoration-none"
+                                           style="color:#b83220">
+                                            {{ loan.loan_no }}
+                                        </a>
+                                    </td>
+
+                                    <td class="amount-cell">
+                                        UGX {{ loan.principal|floatformat:0|intcomma }}
+                                    </td>
+
+                                    <td class="amount-cell">
+                                        UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}
+                                    </td>
+
+                                    <td>
+                                        <span class="status-pill status-{{ loan.status }}">
+                                            {{ loan.get_status_display }}
+                                        </span>
+                                    </td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+                                    <td colspan="4">
+
+                                        <div class="history-empty">
+                                            <div class="empty-icon">
+                                                <i class="bi bi-cash-stack"></i>
+                                            </div>
+
+                                            <h6>No loan records</h6>
+
+                                            <p>
+                                                This member has no recorded
+                                                loan transactions.
+                                            </p>
+
+                                            <a href="{% url 'vsla:loan_create' %}?member={{ member.pk }}&amp;group={{ member.group_id }}"
+                                               class="member-action member-action-primary">
+                                                <i class="bi bi-plus-lg"></i>
+                                                Record loan
+                                            </a>
+                                        </div>
+
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 SAVINGS-FUNDED GOALS
+                 ================================================= -->
+
+            <section id="goal-panel"
+                     class="member-history-panel"
+                     role="tabpanel"
+                     aria-labelledby="goals-tab"
+                     tabindex="0"
+                     hidden>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+
+                    <div>
+                        <h4 class="history-section-heading mb-1">
+                            Savings-funded goals
+                        </h4>
+
+                        <p class="text-muted small mb-0">
+                            Track the member's savings targets and progress.
+                        </p>
+                    </div>
+
+                    <a class="member-action member-action-primary"
+                       href="{% url 'vsla:member_goal_create' member.member_no %}">
+                        <i class="bi bi-plus-lg"></i>
+                        Add goal
+                    </a>
+
+                </div>
+
+
+                {% for goal in goals %}
+
+                    <article class="goal-card">
+
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+
+                            <div>
+
+                                <h5 class="goal-name">
+                                    {{ goal.name }}
+                                </h5>
+
+                                <div class="goal-meta">
+
+                                    <span>
+                                        {{ goal.get_status_display }}
+                                    </span>
+
+                                    {% if goal.target_date %}
+                                        <span class="mx-1">·</span>
+                                        <span>
+                                            Target {{ goal.target_date|date:"d M Y" }}
+                                        </span>
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                            <a class="btn btn-sm btn-outline-secondary"
+                               href="{% url 'vsla:member_goal_edit' member.member_no goal.pk %}">
+                                <i class="bi bi-pencil-square me-1"></i>
+                                Update
+                            </a>
+
+                        </div>
+
+
+                        <!-- Progress bar -->
+
+                        <div class="progress goal-progress mt-3"
+                             role="progressbar"
+                             aria-label="{{ goal.name }} progress"
+                             aria-valuenow="{{ goal.progress_percentage }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+
+                            <div class="progress-bar"
+                                 style="width: {{ goal.progress_percentage }}%">
+                            </div>
+
+                        </div>
+
+
+                        <!-- Goal financial summary -->
+
+                        <div class="goal-statistics">
+
+                            <span>
+                                <strong>{{ goal.progress_percentage }}%</strong>
+                                complete
+                            </span>
+
+                            <span>
+                                <strong>UGX {{ goal.amount_used|floatformat:0|intcomma }}</strong>
+                                used
+                            </span>
+
+                            <span>
+                                <strong>UGX {{ goal.remaining_amount|floatformat:0|intcomma }}</strong>
+                                remaining
+                            </span>
+
+                            <span>
+                                Target:
+                                <strong>UGX {{ goal.target_amount|floatformat:0|intcomma }}</strong>
+                            </span>
+
+                        </div>
+
+
+                        {% if goal.achievement_notes %}
+
+                            <div class="goal-achievement">
+
+                                <strong>
+                                    <i class="bi bi-journal-check me-1"></i>
+                                    Achievement / improvement
+                                </strong>
+
+                                {{ goal.achievement_notes|linebreaksbr }}
+
+                            </div>
+
+                        {% endif %}
+
+                    </article>
+
+                {% empty %}
+
+                    <div class="history-empty">
+
+                        <div class="empty-icon">
+                            <i class="bi bi-bullseye"></i>
+                        </div>
+
+                        <h6>No savings-funded goals</h6>
+
+                        <p>
+                            No financial goals have been recorded
+                            for this member yet.
+                        </p>
+
+                        <a class="member-action member-action-primary"
+                           href="{% url 'vsla:member_goal_create' member.member_no %}">
+                            <i class="bi bi-plus-lg"></i>
+                            Create first goal
+                        </a>
+
+                    </div>
+
+                {% endfor %}
+
+            </section>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- =========================================================
+     MEMBER HISTORY TAB FUNCTIONALITY
+     ========================================================= -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const tabs = Array.from(
+        document.querySelectorAll(
+            '.vsla-member-detail [data-member-tab]'
+        )
+    );
+
+    const panels = Array.from(
+        document.querySelectorAll(
+            '.vsla-member-detail .member-history-panel'
+        )
+    );
+
+    if (!tabs.length || !panels.length) return;
+
+    function activateTab(selectedTab, moveFocus = false) {
+
+        const selectedPanelId = selectedTab.dataset.memberTab;
+
+        tabs.forEach(function (tab) {
+
+            const isActive = tab === selectedTab;
+
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', String(isActive));
+            tab.setAttribute('tabindex', isActive ? '0' : '-1');
+
+        });
+
+        panels.forEach(function (panel) {
+
+            const isVisible = panel.id === selectedPanelId;
+
+            panel.hidden = !isVisible;
+            panel.classList.toggle('d-none', !isVisible);
+
+        });
+
+        if (moveFocus) {
+            selectedTab.focus();
+        }
+    }
+
+    tabs.forEach(function (tab, index) {
+
+        tab.addEventListener('click', function () {
+            activateTab(tab);
+        });
+
+        tab.addEventListener('keydown', function (event) {
+
+            let nextIndex = index;
+
+            if (event.key === 'ArrowRight') {
+                nextIndex = (index + 1) % tabs.length;
+            } else if (event.key === 'ArrowLeft') {
+                nextIndex = (index - 1 + tabs.length) % tabs.length;
+            } else if (event.key === 'Home') {
+                nextIndex = 0;
+            } else if (event.key === 'End') {
+                nextIndex = tabs.length - 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+            activateTab(tabs[nextIndex], true);
+
+        });
+
+    });
+
+    // Initialize the first tab.
+    activateTab(tabs[0]);
+
+});
+</script>
+
 {% endblock %}

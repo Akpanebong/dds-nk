@@ -110,6 +110,7 @@
                     <tr>
                         <th scope="col">Requisition</th>
                         <th scope="col">Project</th>
+                        <th scope="col">Items / specifications</th>
                         <th scope="col">Requested by</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="text-end">Total</th>
@@ -132,6 +133,13 @@
                                 <div class="project-name">
                                     {{ item.project.name|default:"Unassigned project" }}
                                 </div>
+                            </td>
+
+                            <td>
+                                {% for line in item.items.all|slice:":3" %}
+                                    <div class="small fw-semibold">{{ line.description|default:line.procurement_item.product.description|default:line.procurement_item.product.name|default:"Unspecified item" }}</div>
+                                    {% if line.procurement_item.product.description %}<div class="small text-muted">{{ line.procurement_item.product.description|truncatechars:100 }}</div>{% endif %}
+                                {% empty %}<span class="text-muted small">No items recorded</span>{% endfor %}
                             </td>
 
                             <td>
@@ -180,7 +188,7 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <div class="empty-state">
                                     <div class="empty-state-icon">
                                         <i class="bi bi-inbox"></i>

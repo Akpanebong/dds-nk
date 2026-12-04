@@ -981,7 +981,7 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
+{% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     'use strict';
@@ -1329,12 +1329,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 price.value = String(data.unit_price);
             }
 
-            if (description && !description.value.trim()) {
-                description.value = data.name || '';
+            // Refresh product metadata whenever the product changes so the
+            // row cannot retain details from the previously selected product.
+            if (description) {
+                description.value = data.description || data.name || '';
             }
 
-            if (unit && !unit.value && data.unit) {
-                unit.value = data.unit;
+            if (unit) {
+                unit.value = data.unit || '';
             }
 
             recalculate();

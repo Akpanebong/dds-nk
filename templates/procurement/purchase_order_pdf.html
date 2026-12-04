@@ -52,7 +52,7 @@
         <thead><tr><th style="width:8%">#</th><th style="width:50%">Description</th><th style="width:20%">Unit</th><th style="width:22%" class="num">Quantity</th></tr></thead>
         <tbody>
             {% for item in items %}
-                <tr><td>{{ forloop.counter }}</td><td>{{ item.description }}</td><td>{{ item.unit_measure }}</td><td class="num">{{ item.qty|floatformat:2 }}</td></tr>
+                <tr><td>{{ forloop.counter }}</td><td>{{ item.description|default:item.procurement_item.product.description|default:item.procurement_item.product.name|default:'Unspecified item' }}{% if item.procurement_item.product.description %}<br/><small>Product specification: {{ item.procurement_item.product.description }}</small>{% endif %}</td><td>{{ item.unit_measure }}</td><td class="num">{{ item.qty|floatformat:2 }}</td></tr>
             {% empty %}
                 <tr><td colspan="4">No items listed.</td></tr>
             {% endfor %}

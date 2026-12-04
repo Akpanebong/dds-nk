@@ -1,0 +1,1123 @@
+
+{% extends 'module_base.html' %}
+
+{% block title %}Attendance | DDS-NK{% endblock %}
+
+{% block module_brand %}
+<i class="bi bi-bar-chart-line-fill"></i> MEAL
+{% endblock %}
+
+{% block nav %}
+    {% include 'participant/_nav.html' %}
+{% endblock %}
+
+{% block crumb %}
+    <span class="module-label meal-text">MEAL</span>
+    <h1>Attendance</h1>
+{% endblock %}
+
+{% block content %}
+<style>
+
+/* =========================================================
+   DDS-NK MEAL ATTENDANCE
+   Orange-red design system
+   Scoped to attendance page
+   ========================================================= */
+
+.attendance-page {
+    --meal-primary: #e85d04;
+    --meal-primary-dark: #b83220;
+    --meal-text: #24343b;
+    --meal-muted: #697980;
+    --meal-border: #e5ebed;
+    --meal-surface: #ffffff;
+    --meal-background: #f7f9fa;
+
+    color: var(--meal-text);
+    min-width: 0;
+}
+
+/* Page heading */
+
+.attendance-page .attendance-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.attendance-page .page-eyebrow {
+    color: var(--meal-primary);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .11em;
+    margin-bottom: .4rem;
+}
+
+.attendance-page .page-title {
+    color: #18343a;
+    font-size: clamp(1.35rem, 2vw, 1.8rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    margin-bottom: .65rem;
+}
+
+.attendance-page .page-subtitle {
+    color: #344a50;
+    font-size: .87rem;
+    font-weight: 600;
+}
+
+.attendance-page .page-description {
+    color: var(--meal-muted);
+    font-size: .77rem;
+    line-height: 1.6;
+}
+
+.attendance-page .page-description i {
+    color: var(--meal-primary);
+}
+
+.attendance-page .activity-code {
+    display: inline-flex;
+    padding: .25rem .5rem;
+    margin-right: .3rem;
+    border: 1px solid #f6c9b7;
+    border-radius: 6px;
+    background: #fff5f0;
+    color: var(--meal-primary-dark);
+    font-size: .72rem;
+    font-weight: 800;
+}
+
+/* Panels */
+
+.attendance-page .attendance-panel {
+    overflow: hidden;
+    background: var(--meal-surface);
+    border: 1px solid var(--meal-border);
+    border-radius: 15px;
+    box-shadow: 0 4px 18px rgba(24, 50, 58, .035);
+}
+
+.attendance-page .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem 1.35rem;
+    border-bottom: 1px solid var(--meal-border);
+}
+
+.attendance-page .panel-body {
+    padding: 1.35rem;
+}
+
+.attendance-page .panel-title {
+    color: #20373d;
+    font-size: .96rem;
+    font-weight: 800;
+    margin-bottom: .35rem;
+}
+
+.attendance-page .panel-title i {
+    color: var(--meal-primary);
+}
+
+.attendance-page .panel-description {
+    color: var(--meal-muted);
+    font-size: .77rem;
+    line-height: 1.5;
+}
+
+/* Buttons */
+
+.attendance-page .btn-attendance-primary,
+.attendance-page .btn-attendance-outline,
+.attendance-page .btn-attendance-secondary,
+.attendance-page .btn-select-all,
+.attendance-page .btn-view-session {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: .3rem;
+    min-height: 39px;
+    padding: .6rem .9rem;
+    border-radius: 9px;
+    font-size: .79rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all .2s ease;
+}
+
+.attendance-page .btn-attendance-primary {
+    min-height: 43px;
+    padding: .7rem 1rem;
+    color: #fff;
+    background: var(--meal-primary);
+    border: 1px solid var(--meal-primary);
+    box-shadow: 0 3px 8px rgba(232, 93, 4, .15);
+}
+
+.attendance-page .btn-attendance-primary:hover:not(:disabled) {
+    color: #fff;
+    background: var(--meal-primary-dark);
+    border-color: var(--meal-primary-dark);
+    transform: translateY(-1px);
+}
+
+.attendance-page .btn-attendance-primary:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.attendance-page .btn-attendance-outline {
+    color: var(--meal-primary-dark);
+    background: #fff;
+    border: 1px solid #f2c8b8;
+}
+
+.attendance-page .btn-attendance-outline:hover {
+    color: var(--meal-primary-dark);
+    background: #fff0e6;
+    border-color: #f2b59d;
+}
+
+.attendance-page .btn-attendance-secondary {
+    color: #53666d;
+    background: #fff;
+    border: 1px solid var(--meal-border);
+}
+
+.attendance-page .btn-attendance-secondary:hover {
+    color: var(--meal-text);
+    background: #f7f9fa;
+}
+
+.attendance-page .btn-select-all {
+    color: var(--meal-primary-dark);
+    background: #fff5f0;
+    border: 1px solid #f6c9b7;
+    white-space: nowrap;
+}
+
+.attendance-page .btn-select-all:hover {
+    background: #ffe7d9;
+}
+
+/* Form */
+
+.attendance-page .attendance-label {
+    color: #40565d;
+    font-size: .78rem;
+    font-weight: 750;
+    margin-bottom: .5rem;
+}
+
+.attendance-page input[type="date"],
+.attendance-page select.form-select {
+    width: 100%;
+    min-height: 43px;
+    padding: .65rem .8rem;
+    color: #344a50;
+    background-color: #fff;
+    border: 1px solid #dce5e7;
+    border-radius: 9px;
+    font-size: .82rem;
+}
+
+.attendance-page input[type="date"]:focus,
+.attendance-page select.form-select:focus {
+    border-color: var(--meal-primary);
+    box-shadow: 0 0 0 .2rem rgba(232, 93, 4, .12);
+}
+
+/* Attendance summary */
+
+.attendance-page .attendance-summary {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 58px;
+    padding: .65rem .9rem;
+    background: #fffaf8;
+    border: 1px solid #f2e6e0;
+    border-radius: 10px;
+}
+
+.attendance-page .summary-item {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-width: 0;
+}
+
+.attendance-page .summary-item > i {
+    color: var(--meal-primary);
+    font-size: 1.15rem;
+}
+
+.attendance-page .summary-item strong {
+    display: block;
+    color: #263e43;
+    font-size: .95rem;
+    font-weight: 800;
+}
+
+.attendance-page .summary-item span {
+    display: block;
+    color: var(--meal-muted);
+    font-size: .68rem;
+}
+
+.attendance-page .summary-divider {
+    width: 1px;
+    height: 32px;
+    background: #eadbd5;
+}
+
+/* Participant selection */
+
+.attendance-page .participant-selection {
+    padding: 1.1rem;
+    background: #fafcfc;
+    border: 1px solid var(--meal-border);
+    border-radius: 12px;
+}
+
+.attendance-page .selection-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.attendance-page .selection-title {
+    color: #263e43;
+    font-size: .9rem;
+    font-weight: 800;
+    margin-bottom: .25rem;
+}
+
+.attendance-page .selection-description {
+    color: var(--meal-muted);
+    font-size: .74rem;
+}
+
+.attendance-page .participant-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-height: 47px;
+    padding: .7rem .8rem;
+    color: #40565d;
+    background: #fff;
+    border: 1px solid #e3e9eb;
+    border-radius: 9px;
+    font-size: .79rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+
+.attendance-page .participant-option:hover {
+    background: #fffaf8;
+    border-color: #f2c8b8;
+}
+
+.attendance-page .participant-option input {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    accent-color: var(--meal-primary);
+    cursor: pointer;
+}
+
+.attendance-page .participant-option:has(input:checked) {
+    background: #fff5f0;
+    border-color: #edb79f;
+    color: var(--meal-primary-dark);
+}
+
+.attendance-page .participant-check-icon {
+    display: none;
+    margin-left: auto;
+    color: var(--meal-primary);
+}
+
+.attendance-page .participant-option:has(input:checked)
+.participant-check-icon {
+    display: inline-block;
+}
+
+.attendance-page .participant-empty {
+    padding: 2.2rem 1rem;
+    text-align: center;
+}
+
+.attendance-page .participant-empty > i {
+    display: block;
+    color: #e85d04;
+    font-size: 1.7rem;
+    margin-bottom: .7rem;
+}
+
+.attendance-page .participant-empty p {
+    color: #344a50;
+    font-size: .85rem;
+    font-weight: 750;
+}
+
+.attendance-page .participant-empty span {
+    color: var(--meal-muted);
+    font-size: .75rem;
+}
+
+/* Form actions */
+
+.attendance-page .attendance-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    margin-top: 1.3rem;
+}
+
+/* Analysis */
+
+.attendance-page .attendance-analysis {
+    margin-top: 2rem;
+}
+
+.attendance-page .analysis-heading {
+    margin-bottom: 1.1rem;
+}
+
+.attendance-page .analysis-title {
+    color: #20373d;
+    font-size: 1.15rem;
+    font-weight: 800;
+    margin-bottom: .35rem;
+}
+
+/* Tabs */
+
+.attendance-page .attendance-tabs {
+    gap: .35rem;
+    border-bottom: 1px solid var(--meal-border);
+}
+
+.attendance-page .attendance-tabs .nav-link {
+    padding: .75rem 1rem;
+    color: #687a80;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px 9px 0 0;
+    font-size: .79rem;
+    font-weight: 700;
+}
+
+.attendance-page .attendance-tabs .nav-link:hover {
+    color: var(--meal-primary-dark);
+    background: #fff8f5;
+}
+
+.attendance-page .attendance-tabs .nav-link.active {
+    color: var(--meal-primary-dark);
+    background: #fff5f0;
+    border-color: #f2d8cd;
+    border-bottom-color: #fff5f0;
+}
+
+.attendance-page .attendance-tabs .nav-link i {
+    color: var(--meal-primary);
+}
+
+/* Highest session */
+
+.attendance-page .highest-session {
+    display: inline-flex;
+    align-items: center;
+    padding: .4rem .7rem;
+    color: #b83220;
+    background: #fff0e6;
+    border: 1px solid #f6c9b7;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+/* Attendance table */
+
+.attendance-page .attendance-table {
+    min-width: 560px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.attendance-page .attendance-table thead th {
+    padding: .9rem 1rem;
+    color: #64767c;
+    background: #fff8f5;
+    border-bottom: 1px solid var(--meal-border);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.attendance-page .attendance-table tbody td {
+    padding: .95rem 1rem;
+    color: #52666c;
+    border-bottom: 1px solid #edf1f2;
+    font-size: .79rem;
+}
+
+.attendance-page .attendance-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.attendance-page .attendance-table tbody tr:hover {
+    background: #fffaf8;
+}
+
+.attendance-page .session-date {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    color: #344a50;
+    font-weight: 700;
+}
+
+.attendance-page .session-date i {
+    color: var(--meal-primary);
+}
+
+.attendance-page .attendance-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    padding: .3rem .55rem;
+    color: #b83220;
+    background: #fff0e6;
+    border-radius: 7px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.attendance-page .recorded-count {
+    color: #52666c;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.attendance-page .btn-view-session {
+    min-height: 33px;
+    padding: .35rem .7rem;
+    color: var(--meal-primary-dark);
+    background: #fff;
+    border: 1px solid #f2c8b8;
+    font-size: .72rem;
+}
+
+.attendance-page .btn-view-session:hover {
+    background: #fff0e6;
+}
+
+/* Empty table state */
+
+.attendance-page .table-empty-state {
+    padding: 2.5rem 1rem;
+    text-align: center;
+}
+
+.attendance-page .table-empty-state i {
+    display: block;
+    margin-bottom: .7rem;
+    color: #e85d04;
+    font-size: 1.6rem;
+}
+
+.attendance-page .table-empty-state p {
+    margin-bottom: 0;
+    color: var(--meal-muted);
+    font-size: .8rem;
+}
+
+/* Repeated attendees */
+
+.attendance-page .repeated-attendee {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: .85rem 0;
+    border-bottom: 1px solid #edf1f2;
+}
+
+.attendance-page .repeated-attendee:last-child {
+    border-bottom: 0;
+}
+
+.attendance-page .attendee-identity {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    min-width: 0;
+}
+
+.attendance-page .attendee-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    color: var(--meal-primary);
+    background: #fff0e6;
+    border: 1px solid #f6c9b7;
+    border-radius: 11px;
+    font-size: 1.05rem;
+}
+
+.attendance-page .attendee-identity strong {
+    display: block;
+    color: #344a50;
+    font-size: .81rem;
+}
+
+.attendance-page .attendee-identity span {
+    display: block;
+    margin-top: .2rem;
+    color: var(--meal-muted);
+    font-size: .7rem;
+}
+
+.attendance-page .visit-count {
+    display: inline-flex;
+    align-items: center;
+    padding: .4rem .65rem;
+    color: #b83220;
+    background: #fff0e6;
+    border: 1px solid #f6c9b7;
+    border-radius: 999px;
+    font-size: .69rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+/* Responsive */
+
+@media (max-width: 767.98px) {
+
+    .attendance-page .attendance-heading {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .attendance-page .panel-header,
+    .attendance-page .panel-body {
+        padding: 1rem;
+    }
+
+    .attendance-page .panel-header-responsive {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .attendance-page .attendance-summary {
+        flex-wrap: wrap;
+        gap: .8rem;
+    }
+
+    .attendance-page .participant-selection {
+        padding: .85rem;
+    }
+
+    .attendance-page .selection-header {
+        align-items: flex-start;
+    }
+
+    .attendance-page .attendance-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .attendance-page .attendance-actions .btn {
+        width: 100%;
+    }
+
+    .attendance-page .attendance-tabs .nav-link {
+        padding: .65rem .7rem;
+        font-size: .73rem;
+    }
+}
+
+@media (max-width: 420px) {
+
+    .attendance-page .attendance-summary {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .attendance-page .summary-divider {
+        width: 100%;
+        height: 1px;
+    }
+
+    .attendance-page .selection-header {
+        flex-direction: column;
+    }
+
+    .attendance-page .btn-select-all {
+        width: 100%;
+    }
+
+    .attendance-page .repeated-attendee {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+</style>
+<div class="container-fluid px-0 attendance-page">
+
+    <!-- Page heading -->
+    <div class="attendance-heading">
+        <div>
+            <div class="page-eyebrow">MEAL MANAGEMENT</div>
+            <h2 class="page-title">Activity attendance</h2>
+
+            <p class="page-subtitle mb-2">
+                <span class="activity-code">
+                    {{ activity.code }}
+                </span>
+                {{ activity.title }}
+            </p>
+
+            <p class="page-description mb-0">
+                <i class="bi bi-info-circle me-1"></i>
+                Each selected date is a separate attendance session.
+                Link new participants before marking them present.
+            </p>
+        </div>
+
+        <a class="btn btn-attendance-outline"
+           href="{% url 'participant:activity_participants' activity.pk %}">
+            <i class="bi bi-people me-1"></i>
+            Manage linked participants
+        </a>
+    </div>
+
+    <!-- Attendance registration -->
+    <div class="attendance-panel mb-4">
+
+        <div class="panel-header">
+            <div>
+                <h5 class="panel-title">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    Record attendance
+                </h5>
+                <p class="panel-description mb-0">
+                    Select the attendance date and mark participants who were present.
+                </p>
+            </div>
+        </div>
+
+        <div class="panel-body">
+            <form method="post">
+                {% csrf_token %}
+
+                <!-- Attendance date and summary -->
+                <div class="row align-items-end g-3 mb-4">
+
+                    <div class="col-md-5 col-lg-4">
+                        <label class="form-label attendance-label"
+                               for="{{ form.attendance_date.id_for_label }}">
+                            Attendance date
+                        </label>
+
+                        {{ form.attendance_date }}
+                    </div>
+
+                    <div class="col-md-7 col-lg-8">
+                        <div class="attendance-summary">
+                            <div class="summary-item">
+                                <i class="bi bi-people"></i>
+                                <div>
+                                    <strong>{{ linked_count }}</strong>
+                                    <span>Linked participants</span>
+                                </div>
+                            </div>
+
+                            <div class="summary-divider"></div>
+
+                            <div class="summary-item">
+                                <i class="bi bi-person-check"></i>
+                                <div>
+                                    <strong>{{ present_count }}</strong>
+                                    <span>Present on {{ selected_date|date:"d M Y" }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Participant selection -->
+                <div class="participant-selection">
+
+                    <div class="selection-header">
+                        <div>
+                            <h5 class="selection-title">
+                                Participants present
+                            </h5>
+                            <p class="selection-description mb-0">
+                                Select all participants who attended this activity.
+                            </p>
+                        </div>
+
+                        <button type="button"
+                                class="btn btn-select-all"
+                                id="check-all">
+                            <i class="bi bi-check2-square me-1"></i>
+                            Check all
+                        </button>
+                    </div>
+
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-2 participant-grid">
+
+                        {% for checkbox in form.present_participants %}
+
+                            <div class="col">
+                                <label class="participant-option">
+
+                                    {{ checkbox.tag }}
+
+                                    <span class="participant-option-text">
+                                        {{ checkbox.choice_label }}
+                                    </span>
+
+                                    <i class="bi bi-check-circle-fill participant-check-icon"></i>
+
+                                </label>
+                            </div>
+
+                        {% empty %}
+
+                            <div class="col-12">
+                                <div class="participant-empty">
+                                    <i class="bi bi-people"></i>
+                                    <p class="mb-1">No linked active participants</p>
+                                    <span>
+                                        Link participants to this activity before recording attendance.
+                                    </span>
+                                </div>
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                <!-- Form actions -->
+                <div class="attendance-actions">
+
+                    <button type="submit"
+                            class="btn btn-attendance-primary"
+                            {% if not linked_count %}disabled{% endif %}>
+
+                        <i class="bi bi-save me-1"></i>
+                        Save attendance for {{ selected_date|date:"d M Y" }}
+
+                    </button>
+
+                    <a class="btn btn-attendance-secondary"
+                       href="{% url 'meal:activities' %}">
+                        <i class="bi bi-arrow-left me-1"></i>
+                        Back to activities
+                    </a>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Attendance analysis -->
+    <div class="attendance-analysis">
+
+        <div class="analysis-heading">
+            <div class="page-eyebrow">ACTIVITY INSIGHTS</div>
+            <h4 class="analysis-title">Attendance analysis</h4>
+            <p class="page-subtitle mb-0">
+                Review attendance sessions and participant attendance patterns.
+            </p>
+        </div>
+
+        <!-- Analysis tabs -->
+        <ul class="nav nav-tabs attendance-tabs mb-3"
+            id="attendanceAnalysisTabs"
+            role="tablist">
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active"
+                        data-bs-toggle="tab"
+                        data-bs-target="#sessions-pane"
+                        type="button"
+                        role="tab">
+
+                    <i class="bi bi-calendar3 me-1"></i>
+                    Attendance sessions
+
+                </button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#repeat-pane"
+                        type="button"
+                        role="tab">
+
+                    <i class="bi bi-people me-1"></i>
+                    Repeated attendees
+
+                </button>
+            </li>
+
+        </ul>
+
+        <div class="tab-content" id="attendanceAnalysisContent">
+
+            <!-- Attendance sessions -->
+            <div class="tab-pane fade show active"
+                 id="sessions-pane"
+                 role="tabpanel">
+
+                <div class="attendance-panel">
+
+                    <div class="panel-header panel-header-responsive">
+
+                        <div>
+                            <h5 class="panel-title">
+                                <i class="bi bi-calendar-week me-2"></i>
+                                Attendance sessions
+                            </h5>
+
+                            <p class="panel-description mb-0">
+                                Turnout recorded across activity dates.
+                            </p>
+                        </div>
+
+                        {% if highest_session %}
+                            <span class="highest-session">
+                                <i class="bi bi-trophy me-1"></i>
+                                Highest: {{ highest_session.present_count }} present
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table attendance-table align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th>Attendance date</th>
+                                    <th>Present</th>
+                                    <th>Recorded</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for session in sessions %}
+
+                                    <tr>
+
+                                        <td>
+                                            <div class="session-date">
+                                                <i class="bi bi-calendar-event"></i>
+                                                {{ session.attendance_date|date:"d M Y" }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <span class="attendance-count">
+                                                {{ session.present_count }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <span class="recorded-count">
+                                                {{ session.recorded_count }}
+                                            </span>
+                                        </td>
+
+                                        <td class="text-end">
+                                            <a class="btn btn-view-session"
+                                               href="?date={{ session.attendance_date|date:'Y-m-d' }}">
+                                                <i class="bi bi-eye me-1"></i>
+                                                Open
+                                            </a>
+                                        </td>
+
+                                    </tr>
+
+                                {% empty %}
+
+                                    <tr>
+                                        <td colspan="4">
+                                            <div class="table-empty-state">
+                                                <i class="bi bi-calendar-x"></i>
+                                                <p>No attendance sessions recorded yet.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Repeated attendees -->
+            <div class="tab-pane fade"
+                 id="repeat-pane"
+                 role="tabpanel">
+
+                <div class="attendance-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <h5 class="panel-title">
+                                <i class="bi bi-person-lines-fill me-2"></i>
+                                Repeated attendees
+                            </h5>
+
+                            <p class="panel-description mb-0">
+                                Participants present on more than one activity date.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="panel-body">
+
+                        {% for attendee in repeat_attendees %}
+
+                            <div class="repeated-attendee">
+
+                                <div class="attendee-identity">
+
+                                    <div class="attendee-avatar">
+                                        <i class="bi bi-person"></i>
+                                    </div>
+
+                                    <div>
+                                        <strong>
+                                            {{ attendee.participant__first_name }}
+                                            {{ attendee.participant__last_name }}
+                                        </strong>
+
+                                        <span>
+                                            {{ attendee.participant__participant_code }}
+                                        </span>
+                                    </div>
+
+                                </div>
+
+                                <span class="visit-count">
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    {{ attendee.attendance_count }} visits
+                                </span>
+
+                            </div>
+
+                        {% empty %}
+
+                            <div class="participant-empty">
+                                <i class="bi bi-people"></i>
+                                <p class="mb-1">No repeat attendees yet</p>
+                                <span>
+                                    Participants attending multiple activity dates will appear here.
+                                </span>
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const checkAllButton = document.getElementById('check-all');
+
+    if (!checkAllButton) return;
+
+    const getCheckboxes = () =>
+        document.querySelectorAll(
+            'input[name="present_participants"]'
+        );
+
+    function updateButton() {
+        const boxes = Array.from(getCheckboxes());
+
+        const allChecked = boxes.length > 0 &&
+            boxes.every(box => box.checked);
+
+        checkAllButton.innerHTML = allChecked
+            ? '<i class="bi bi-square me-1"></i> Uncheck all'
+            : '<i class="bi bi-check2-square me-1"></i> Check all';
+    }
+
+    checkAllButton.addEventListener('click', function () {
+
+        const boxes = Array.from(getCheckboxes());
+
+        const allChecked = boxes.length > 0 &&
+            boxes.every(box => box.checked);
+
+        boxes.forEach(function (box) {
+            box.checked = !allChecked;
+        });
+
+        updateButton();
+    });
+
+    getCheckboxes().forEach(function (box) {
+        box.addEventListener('change', updateButton);
+    });
+
+    updateButton();
+
+});
+</script>
+{% endblock %}

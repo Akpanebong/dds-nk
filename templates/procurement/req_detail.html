@@ -688,7 +688,8 @@
                         <tr>
                             <td>{{ forloop.counter }}</td>
                             <td>
-                                <strong>{{ item.description }}</strong>
+                                <strong>{{ item.description|default:item.procurement_item.product.description|default:item.procurement_item.product.name|default:"Unspecified item" }}</strong>
+                                {% if item.procurement_item.product.description %}<div class="small text-muted">Product specification: {{ item.procurement_item.product.description }}</div>{% endif %}
                             </td>
                             <td class="text-end">{{ item.qty|intcomma }}</td>
                             <td class="text-end">

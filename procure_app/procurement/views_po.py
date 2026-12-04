@@ -160,7 +160,7 @@ def create_purchase_order(request, send_log_id):
 
 @procurement_required
 def purchase_order_list(request):
-    orders = PurchaseOrder.objects.filter(sent=True).select_related('supplier', 'requisition', 'rfq').order_by('-created_at')
+    orders = PurchaseOrder.objects.filter(sent=True).select_related('supplier', 'requisition', 'rfq').prefetch_related('requisition__items__procurement_item__product').order_by('-created_at')
     return render(request, 'procurement/purchase_order_list.html', {
         'orders': orders,
         'total_orders': orders.count(),
@@ -170,7 +170,7 @@ def purchase_order_list(request):
 
 @procurement_required
 def purchase_order_detail(request, slug):
-    po = get_object_or_404(PurchaseOrder.objects.select_related('supplier', 'rfq', 'requisition', 'procurement_plan').prefetch_related('requisition__items'), slug=slug)
+    po = get_object_or_404(PurchaseOrder.objects.select_related('supplier', 'rfq', 'requisition', 'procurement_plan').prefetch_related('requisition__items__procurement_item__product'), slug=slug)
     return render(request, 'procurement/purchase_order_detail.html', {'po': po, 'items': po.requisition.items.all()})
 
 
